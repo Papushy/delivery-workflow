@@ -651,7 +651,7 @@ check "la guía condensada define las mismas reglas y etiquetas que la skill" no
   const guide = collect([path.join(dir, "assets", "layered-architecture-guide.md")]);
   const problems = [];
   const count = (tag) => [...skill.found.values()].filter((t) => t === tag).length;
-  if (count("INV") !== 39 || count("DEF") !== 26 || count("CONV") !== 25) problems.push(`cuentas ${count("INV")}/${count("DEF")}/${count("CONV")} (esperado 39/26/25)`);
+  if (count("INV") !== 39 || count("DEF") !== 31 || count("CONV") !== 25) problems.push(`cuentas ${count("INV")}/${count("DEF")}/${count("CONV")} (esperado 39/31/25)`);
   if (skill.repeated.length) problems.push(`definidas dos veces en la skill: ${skill.repeated.join(", ")}`);
   if (guide.repeated.length) problems.push(`definidas dos veces en la guía: ${guide.repeated.join(", ")}`);
   for (const [id, tag] of skill.found) if (guide.found.get(id) !== tag) problems.push(`${id}: skill ${tag}, guía ${guide.found.get(id) ?? "ausente"}`);
@@ -677,10 +677,26 @@ check "la guía condensada repite el texto de las reglas de references" node -e 
   }
 ' "$lag"
 check "la plantilla contempla varias partes" grep -qF 'varias partes' "$tpl"
+check "la plantilla tiene Vocabulario de operaciones y Verbo de lectura" bash -c 'grep -qx "## Vocabulario de operaciones" "$1" && grep -qF "Verbo de lectura:" "$1"' _ "$tpl"
+check "R-EST-09 prohíbe nombres genéricos y permite CRUD literal" bash -c 'grep -qE "^\- \*\*R-EST-09 \(DEF\)\*\*.*NO DEBE nombrarse con un verbo sin objeto de negocio.*cuando el negocio tiene un término propio.*\`create\` y \`delete\` con su objeto valen solo si son literalmente la operación del negocio" "$1"' _ "${lag}/references/names-and-folders.md"
+check "la guía condensada declara el número real de reglas" node -e '
+  const fs = require("fs");
+  const text = fs.readFileSync(process.argv[1], "utf8");
+  const ids = new Set([...text.matchAll(/\*\*(R-[A-Z]{3}-\d{2}) \((?:INV|DEF|CONV)\)\*\*/g)].map((m) => m[1]));
+  const declared = Number((text.match(/^(\d+) reglas\./m) ?? [])[1]);
+  if (declared !== ids.size) {
+    console.error(`declara ${declared}, define ${ids.size}`);
+    process.exit(1);
+  }
+' "${lag}/assets/layered-architecture-guide.md"
 cd_agent="${package}/.apm/agents/concept-developer.agent.md"
-check "concept-developer elige intensidad por módulo" bash -c 'grep -qF "Elige la intensidad de cada módulo según «Intensidad y variante» de layered-architecture-guideline: ligera si es un CRUD sin reglas de negocio, completa en cuanto hay una; si no está claro y no puedes preguntar, ligera y anotada." "$1" && grep -qF "Lo que no puedas decidir (framework, cómo se entregan los errores de dominio) queda como \`Por decidir\` y va a «Huecos»." "$1" && ! grep -qF "(intensidad, framework" "$1"' _ "$cd_agent"
+check "concept-developer elige intensidad por módulo" bash -c 'grep -qF "Elige la intensidad de cada módulo (o la del proyecto, si no hay módulos) según «Intensidad y variante» de layered-architecture-guideline: ligera si es un CRUD sin reglas de negocio, completa en cuanto hay una; si no está claro y no puedes preguntar, ligera y anotada." "$1" && grep -qF "Lo que no puedas decidir (framework, organización, cómo se entregan los errores de dominio) queda como \`Por decidir\` y va a «Huecos»." "$1" && ! grep -qF "(intensidad, framework" "$1"' _ "$cd_agent"
 check "SKILL.md paso 2 imita forma y hueco sin intensidad" bash -c 'grep -qF "imita la forma de los vecinos, no sus incumplimientos" "$1" && grep -qF "Hueco: framework o fronteras." "$1" && ! grep -qF "Hueco: intensidad" "$1" && test "$(wc -w < "$1")" -le 1500' _ "${lag}/SKILL.md"
-check "plantilla anota intensidad por módulo" bash -c 'grep -qF "Una línea por módulo, ligera o completa según «Intensidad y variante»." "$1" && grep -qF "\`<módulo>\`: ligera | completa" "$1" && ! grep -qF "Intensidad: Por decidir" "$1"' _ "$tpl"
+check "plantilla anota intensidad por módulo" bash -c 'grep -qF "Una línea por módulo (una sola, del proyecto, si no hay módulos), ligera o completa según «Intensidad y variante»." "$1" && grep -qF "\`<módulo>\`: ligera | completa" "$1" && ! grep -qF "Intensidad: Por decidir" "$1"' _ "$tpl"
+check "concept-developer usa modules/ solo con varios subdominios y deja la organización como hueco" bash -c 'grep -qF "\`modules/\` solo en ese caso" "$1" && grep -qF "un solo dominio va solo por capa" "$1" && grep -qF "(framework, organización, cómo se entregan" "$1"' _ "$cd_agent"
+check "names-and-folders: solo por capa por defecto, módulo con varios subdominios" bash -c 'a=$(grep -n "por defecto): solo por capa" "$1" | head -1 | cut -d: -f1); b=$(grep -n "modules/<módulo>" "$1" | head -1 | cut -d: -f1); test -n "$a" && test -n "$b" && test "$a" -lt "$b" && grep -qF "Varios subdominios con poco en común: por módulo y capa" "$1"' _ "${lag}/references/names-and-folders.md"
+check "la plantilla pone solo por capa como default de un dominio" grep -qF "solo por capa si hay un solo dominio" "$tpl"
+check "interview-with-repo pregunta dominio o subdominios al crear ARCHITECTURE.md" bash -c 'grep -qF "un solo dominio o varios subdominios con poco en común" "$1" && grep -qF "docs/ARCHITECTURE.md" "$1"' _ "${package}/.apm/skills/interview-with-repo/SKILL.md"
 check "R-AGT-03 imita forma no incumplimientos" bash -c 'grep -qE "^\- \*\*R-AGT-03 \(DEF\)\*\*.*Imita la forma, no los incumplimientos de reglas que tengan\." "$1" && test "$(grep -cE "^\- \*\*R-AGT-03 " "$1")" -eq 1' _ "${lag}/assets/layered-architecture-guide.md"
 check "grep intensidad sin hueco ni Por decidir" bash -c 'hits=$(git -C "$1" grep -n -i "intensidad" -- .apm) && test -n "$hits" && ! git -C "$1" grep -n -i -E "Intensidad:[[:space:]]*Por decidir|\(intensidad,[[:space:]]*framework|Hueco:[[:space:]]*intensidad" -- .apm' _ "$package"
 

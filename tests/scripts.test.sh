@@ -5,8 +5,9 @@
 set -uo pipefail
 
 package=$(cd "$(dirname "$0")/.." && pwd)
+agent_count=$(ls "${package}"/.apm/agents/*.agent.md | wc -l | tr -d ' ')
 skills="${package}/.apm/skills"
-work=$(mktemp -d)
+work=$(mktemp -d "${TMPDIR:-/tmp}/scripts-test.XXXXXX") || exit 1
 trap 'rm -rf "$work"' EXIT
 failures=0
 
@@ -35,7 +36,7 @@ case "$1 $2" in
   "issue create") echo "https://github.com/owner/repo/issues/7"; exit 0 ;;
   "issue view") echo '{"body":"hola"}'; exit 0 ;;
   "pr create") echo "https://github.com/owner/repo/pull/9"; exit 0 ;;
-  "api user") [[ "$*" == *--include* ]] && printf 'HTTP/2.0 200 OK\netag: "u"\n\n{"login":"ada"}\n' || echo ada; exit 0 ;;
+  "api user") [[ -n "${FAKE_GH_USER_ERROR:-}" ]] && { echo "$FAKE_GH_USER_ERROR" >&2; exit 1; }; [[ "$*" == *--include* ]] && printf 'HTTP/2.0 200 OK\netag: "u"\n\n{"login":"ada"}\n' || echo ada; exit 0 ;;
   "api repos/owner/repo/collaborators?per_page=100&page=1") printf 'HTTP/2.0 200 OK\netag: "c"\n\n[{"login":"ada"}]\n'; exit 0 ;;
 esac
 exit 0
@@ -212,6 +213,45 @@ check "check-status dice la cuenta del token" grep -q "^GitHub CLI: cuenta ada" 
 check "check-status informa de Node" grep -q "^Node:" <<<"$status"
 check "check-status informa de la pull request" grep -q "^Pull request: #9 CHANGES_REQUESTED issue #1" <<<"$status"
 
+# check-status: distingue la red bloqueada del token rechazado.
+for rejected in 'gh: Bad credentials (HTTP 401)' 'HTTP 401: Bad credentials (https://api.github.com/user)'; do
+  status=$(FAKE_GH_USER_ERROR="$rejected" "${skills}/check-status/scripts/check-status.sh")
+  check "check-status con Bad credentials dice que GitHub rechaza el token del .env (${rejected:0:12})" grep -q "^GitHub CLI: GitHub rechaza el token del .env (GITHUB_TOKEN" <<<"$status"
+done
+# Requires authentication no es un rechazo del token: se repite el error sin inventar la causa.
+status=$(FAKE_GH_USER_ERROR='HTTP 401: Requires authentication' "${skills}/check-status/scripts/check-status.sh")
+check "check-status con Requires authentication repite el error" grep -qx "GitHub CLI: no se pudo comprobar la cuenta: HTTP 401: Requires authentication" <<<"$status"
+check "check-status con Requires authentication no culpa al token del .env" bash -c '! grep -q "rechaza el token" <<<"$1"' _ "$status"
+check "check-status con Requires authentication no pide otro token" bash -c '! grep -q "Crea otro" <<<"$1"' _ "$status"
+for network_error in 'error connecting to api.github.com' 'Post "https://api.github.com/graphql": proxyconnect tcp: dial tcp 127.0.0.1:9: connect: connection refused'; do
+  status=$(FAKE_GH_USER_ERROR="$network_error" "${skills}/check-status/scripts/check-status.sh")
+  check "check-status sin red dice que la red está bloqueada (${network_error:0:20})" grep -q "^GitHub CLI: la red está bloqueada" <<<"$status"
+  check "check-status sin red no pide otro token (${network_error:0:20})" bash -c '! grep -q "Crea otro" <<<"$1"' _ "$status"
+done
+status=$(FAKE_GH_USER_ERROR='algo inesperado' "${skills}/check-status/scripts/check-status.sh")
+check "check-status con otro error lo repite" grep -qx "GitHub CLI: no se pudo comprobar la cuenta: algo inesperado" <<<"$status"
+
+# mktemp: los tres scripts crean sus temporales bajo TMPDIR, con su nombre.
+mkdir -p "${work}/mktemp-shim" "${work}/tmpdir"
+cat >"${work}/mktemp-shim/mktemp" <<MKTEMP
+#!/usr/bin/env bash
+echo "\$*" >>"${work}/mktemp.log"
+exec $(command -v mktemp) "\$@"
+MKTEMP
+chmod +x "${work}/mktemp-shim/mktemp"
+: >"${work}/mktemp.log"
+PATH="${work}/mktemp-shim:${PATH}" TMPDIR="${work}/tmpdir" "${skills}/check-status/scripts/check-status.sh" >/dev/null 2>&1
+git switch -q -c 8-feat-temp-files 2>/dev/null
+PATH="${work}/mktemp-shim:${PATH}" TMPDIR="${work}/tmpdir" "${skills}/manage-empty-commit/scripts/manage-empty-commit.sh" 8 >/dev/null 2>&1
+echo temporal >temporal.txt
+PATH="${work}/mktemp-shim:${PATH}" TMPDIR="${work}/tmpdir" bash "${skills}/commit-changes/scripts/commit-changes.sh" 'test: add a temporal file' temporal.txt >/dev/null 2>&1
+for script in check-status manage-empty-commit commit-changes; do
+  check "${script} usa mktemp con plantilla bajo TMPDIR" grep -qx "${work}/tmpdir/${script}.XXXXXX" "${work}/mktemp.log"
+done
+check "mktemp siempre recibe una plantilla" bash -c '! grep -qvE "/(check-status|manage-empty-commit|commit-changes)\.XXXXXX$" "$1"' _ "${work}/mktemp.log"
+check "los temporales se borran al terminar" test -z "$(ls -A "${work}/tmpdir")"
+git switch -q 5-knowledge-add-notes
+
 # check-status: pide Node 24. El node falso solo responde la versión.
 mkdir -p "${work}/fake-node"
 cat >"${work}/fake-node/node" <<'NODE'
@@ -281,12 +321,12 @@ cat >"${work}/bin/cursor-agent" <<CA
 cat "${package}/tests/fixtures/configure-models/cursor-agent-models.txt"
 CA
 chmod +x "${work}/bin/cursor-agent"
-check "apply funciona con un cursor-agent falso" node "${skills}/configure-models/scripts/configure-models.mjs" apply --set code-tester=composer-2.5
+check "apply funciona con un cursor-agent falso" node "${skills}/configure-models/scripts/configure-models.mjs" apply --basis eee --source https://example.invalid/dpa --set code-tester=composer-2.5
 status=$("${skills}/check-status/scripts/check-status.sh")
-check "check-status dice configurado" grep -q "^Modelos: configurado (cursor 8/8)" <<<"$status"
+check "check-status dice configurado" grep -q "^Modelos: configurado (cursor ${agent_count}/${agent_count}" <<<"$status"
 cp "${package}/.apm/agents/concept-tester.agent.md" .cursor/agents/concept-tester.md
 status=$("${skills}/check-status/scripts/check-status.sh")
-check "check-status dice desincronizado" grep -q "^Modelos: desincronizado (cursor 7/8)" <<<"$status"
+check "check-status dice desincronizado" grep -q "^Modelos: desincronizado (cursor $((agent_count - 1))/${agent_count}" <<<"$status"
 check "check-status sigue entero tras la línea de modelos" grep -q "^Último commit:" <<<"$status"
 mkdir -p "${work}/solo/check-status/scripts"
 cp "${skills}/check-status/scripts/"*.sh "${work}/solo/check-status/scripts/"
@@ -480,8 +520,15 @@ check "release-version falla sin X.Y.Z" bash -c "! bash '$release' 2>/dev/null"
 check "say-it-straight existe" test -f "${skills}/say-it-straight/SKILL.md"
 check "say-it-straight declara su name" grep -q "^name: say-it-straight" "${skills}/say-it-straight/SKILL.md"
 check "say-it-straight deja los commits en inglés fuera de alcance" grep -q "commit-changes" "${skills}/say-it-straight/SKILL.md"
+check "say-it-straight prohíbe rastros del forge en docs" grep -q "Sin rastros del forge en el producto" "${skills}/say-it-straight/SKILL.md"
 for agent in concept-developer concept-tester code-tester; do
   check "${agent} precarga say-it-straight" grep -q -- "- say-it-straight" "${package}/.apm/agents/${agent}.agent.md"
+done
+check "concept-developer no cita el forge en docs" grep -q "no citas issues ni pull requests" "${package}/.apm/agents/concept-developer.agent.md"
+check "code-developer no cita el forge en comentarios" grep -q "no cites issues, pull requests" "${package}/.apm/agents/code-developer.agent.md"
+check "concept-tester detecta citas del forge en docs" grep -q "cita del forge" "${package}/.apm/agents/concept-tester.agent.md"
+for agent in pr-reviewer pr-second-reviewer; do
+  check "${agent} rechaza el forge en docs y comentarios" grep -q "referencias al forge" "${package}/.apm/agents/${agent}.agent.md"
 done
 
 # docker-best-practices: check-docker.sh avisa de lo que no tiene versión fija.
@@ -572,7 +619,7 @@ check "legal-advisor está en agent-profiles con nivel pesado" node -e '
   const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
   process.exit(p.agents?.["legal-advisor"]?.tier === "heavy" ? 0 : 1);
 ' "${skills}/configure-models/assets/agent-profiles.json"
-check "el paquete tiene 8 agentes" test "$(ls "${package}"/.apm/agents/*.agent.md | wc -l | tr -d ' ')" = 8
+check "el paquete tiene agentes" test "${agent_count}" -gt 0
 for agent in concept-developer concept-tester; do
   check "${agent} no usa el MCP eur-lex" grep -qF 'No usa el MCP `eur-lex`' "${package}/.apm/agents/${agent}.agent.md"
   check "${agent} devuelve «Consultas legales»" grep -qF "Consultas legales" "${package}/.apm/agents/${agent}.agent.md"
@@ -584,7 +631,8 @@ check "apm.yml fija el MCP a 0.21.0" grep -qF '@cyanheads/eur-lex-mcp-server@0.2
 check "apm.yml no usa latest" bash -c "! grep -q 'eur-lex-mcp-server@latest' '${package}/apm.yml'"
 
 # delivery-workflow: consultas legales sin gastar ronda.
-dw="${skills}/delivery-workflow/SKILL.md"
+dw="${work}/delivery-workflow.md"
+cat "${skills}/delivery-workflow/SKILL.md" "${skills}"/delivery-workflow/references/*.md >"$dw"
 check "delivery-workflow llama a legal-advisor sin gastar ronda" bash -c "grep -qF '**Consultas legales:**' '$dw' && grep -qF 'No gasta ronda' '$dw' && grep -qF 'Un \`legal-advisor\` nuevo' '$dw'"
 check "delivery-workflow pasa las respuestas a concept-developer" grep -qF '`concept-developer` con la ronda actual (0 si viene de la spec), las respuestas de `legal-advisor`' "$dw"
 check "delivery-workflow nombra las consultas en el comentario de la ronda" grep -qF "los ids de las consultas legales" "$dw"

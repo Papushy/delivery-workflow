@@ -64,7 +64,7 @@ Ruta: `.apm/`. Skills, agentes y sus scripts, que `apm install` copia a la herra
 
 | Rol | Ruta o glob | Notas |
 | --- | --- | --- |
-| Presentación | `.apm/skills/*/SKILL.md`, `.apm/agents/*.agent.md` | Instrucciones que lee el agente. |
+| Presentación | `.apm/skills/*/SKILL.md`, `.apm/skills/*/references/*.md`, `.apm/agents/*.agent.md` | Instrucciones que lee el agente. Las de `references/` las lee la skill a demanda, cuando su `SKILL.md` lo indica. |
 | Servicios (aplicación + dominio) | `.apm/skills/*/scripts/*.{mjs,sh,py}` | Cada skill lanza su script. Ligera. |
 | Infraestructura | Llamadas a `gh`, `git`, APIs y ficheros desde esos scripts | |
 | Shared | `.apm/skills/*/assets/` | Plantillas y copias, sin negocio. |
@@ -82,6 +82,7 @@ Ruta: `.apm/`. Skills, agentes y sus scripts, que `apm install` copia a la herra
 - Cómo se reconoce un módulo: una skill (carpeta con `SKILL.md`) o un agente (`.agent.md`).
 - API pública: el nombre de la skill o del agente y la CLI de su script.
 - Los módulos del monitoreo local son `setup-langfuse` (`detect` / `apply` / `reset` con `--drop-data`; `eval.mjs` con `upsert-dataset` / `add-item` / `run`) y `report-feedback` (`draft` / `ensure-label`). `apply` instala además un plugin TypeScript en `.opencode/plugins/delivery-workflow-langfuse/`; no es una skill. Sus reglas viven en los scripts, sin capa de dominio extraída.
+- Las skills `setup-sandbox` y `expand-sandbox` viven en `.apm/skills/`, con script en Servicios (`detect` / `apply`; expand admite alias `diagnose` / `allow`). Escriben el sandbox preestablecido en la copia (`.claude/settings.local.json`, `.cursor/sandbox.json`, `.codex/config.toml` y `opencode.json`, este último con reglas de permiso). Ligera.
 
 ### Framework
 
@@ -99,13 +100,13 @@ Ruta: `.apm/`. Skills, agentes y sus scripts, que `apm install` copia a la herra
 - Intensidad:
   - cada skill: ligera
   - `docs_rag` (dentro de `setup-docs-rag`): ligera
-- Organización: por skill, con `scripts/` y `assets/` como ya está.
+- Organización: por skill, con `scripts/` y `assets/` como ya está, y `references/` cuando la skill reparte sus instrucciones en ficheros que se leen a demanda.
 - Nombres de archivo: kebab-case en skills; el script principal lleva el nombre de la skill.
 - Unidades por archivo: un script principal por skill.
 
 ### Estilo de los casos de uso
 
-Funciones, ES modules y `run(argv)` donde ya existe (`setup-context7`, `setup-discord-notifications`, `issue-spec`).
+Funciones, ES modules y `run(argv)` donde ya existe (`setup-context7`, `setup-discord-notifications`, `issue-spec`, `setup-sandbox`, `expand-sandbox`).
 
 ### Errores de dominio
 

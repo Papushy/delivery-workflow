@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,8 +29,11 @@ const ghCheck = (bucket, extra = {}) => ({
 });
 
 // Un gh simulado: contesta lo que lee la skill y anota lo que publica.
-function github({ pr = {}, checks = [ghCheck("fail")], viewer = "ada", fail = {}, log = "" } = {}) {
+const CI_WORKFLOW = { path: ".github/workflows/ci.yml", state: "active" };
+
+function github({ pr = {}, checks = [ghCheck("fail")], viewer = "ada", fail = {}, log = "", workflows = [CI_WORKFLOW] } = {}) {
   const published = [];
+  const asked = { workflows: 0 };
   const item = {
     number: 3, url: "https://github.com/o/r/pull/3", title: "Add notes", body: "Cambio.\n\nCloses #7",
     author: { login: "bob" }, isDraft: false, state: "OPEN", headRefOid: SHA, baseRefName: "staging",
@@ -42,6 +45,11 @@ function github({ pr = {}, checks = [ghCheck("fail")], viewer = "ada", fail = {}
     if (order === "pr view") return JSON.stringify(item);
     if (order === "api user") return JSON.stringify({ login: viewer });
     if (order === "pr checks") return JSON.stringify(checks);
+    if (args[0] === "api" && args[1].includes("/actions/workflows")) {
+      asked.workflows += 1;
+      if (fail.workflows) throw Object.assign(new Error("fallo"), { stderr: fail.workflows });
+      return JSON.stringify({ total_count: workflows.length, workflows });
+    }
     if (order === "run view") return log;
     const file = args.indexOf("--body-file");
     const input = args.indexOf("--input");
@@ -51,7 +59,7 @@ function github({ pr = {}, checks = [ghCheck("fail")], viewer = "ada", fail = {}
     });
     return "";
   };
-  return { forge: githubForge(gh), published, item };
+  return { forge: githubForge(gh), published, item, asked };
 }
 
 const reject = (forge, file = textFile("Arregla el test."), sha = SHA) => run(["reject", "3", "--sha", sha, file], { forge });
@@ -93,6 +101,41 @@ test("GitHub: una pull request sin checks está sin ejecutar", async () => {
   assert.match(await run(["status", "3"], { forge }), /^Checks: sin ejecutar$/m);
   const broken = github({ fail: { "pr checks": "HTTP 401: Bad credentials" } });
   await assert.rejects(run(["status", "3"], { forge: broken.forge }), /Bad credentials/);
+});
+
+test("GitHub: sin workflows activos no hay checks que decidan y la revisión sigue", async () => {
+  const security = [
+    { name: "GitGuardian Security Checks", workflow: "", bucket: "pass", link: "https://dashboard.gitguardian.com" },
+    { name: "Socket Security: Project Report", workflow: "", bucket: "pass", link: "https://socket.dev" },
+  ];
+  const status = (options) => run(["status", "3"], { forge: github(options).forge });
+  const none = await status({ checks: security, workflows: [] });
+  assert.match(none, /^Checks: sin checks que decidan$/m);
+  assert.match(none, /Otros checks, que no deciden:\n- verde {2}GitGuardian Security Checks/);
+  assert.match(await status({ fail: { "pr checks": "no checks reported on the 'x' branch" }, workflows: [] }), /^Checks: sin checks que decidan$/m);
+  // Un workflow desactivado o uno dinámico de GitHub (CodeQL, Dependabot) no da checks que decidan.
+  const inactive = [{ path: ".github/workflows/ci.yml", state: "disabled_manually" }, { path: "dynamic/github-code-scanning/codeql", state: "active" }];
+  assert.match(await status({ checks: security, workflows: inactive }), /^Checks: sin checks que decidan$/m);
+});
+
+test("GitHub: con workflows, los checks de otras apps en verde no cuentan como pasados", async () => {
+  const security = [{ name: "GitGuardian Security Checks", workflow: "", bucket: "pass", link: "https://dashboard.gitguardian.com" }];
+  const status = (options) => run(["status", "3"], { forge: github(options).forge });
+  assert.match(await status({ checks: security }), /^Checks: sin ejecutar$/m);
+  // Si no se puede saber si hay workflows, se para como si los hubiera.
+  assert.match(await status({ checks: security, workflows: [], fail: { workflows: "HTTP 403: Resource not accessible" } }), /^Checks: sin ejecutar$/m);
+  assert.match(await status({ checks: [ghCheck("pending"), ...security] }), /^Checks: en curso$/m);
+  assert.match(await status({ checks: [ghCheck("skipping"), ...security] }), /^Checks: sin ejecutar$/m);
+  assert.match(await status({ checks: [ghCheck("fail"), ...security] }), /^Checks: rojo$/m);
+  assert.match(await status({ checks: [ghCheck("pass"), ...security] }), /^Checks: verde$/m);
+  // Sin workflows no se rechaza nada: no hay checks en rojo.
+  const none = github({ checks: security, workflows: [] });
+  await assert.rejects(reject(none.forge), (error) => /sin checks que decidan/.test(error.message) && error.code === 2);
+  assert.deepEqual(none.published, []);
+  // Con checks de Actions no se consultan los workflows: decide el estado de esos checks.
+  const actions = github({ checks: [ghCheck("pass"), ...security], workflows: [] });
+  assert.match(await run(["status", "3"], { forge: actions.forge }), /^Checks: verde$/m);
+  assert.equal(actions.asked.workflows, 0);
 });
 
 test("Escenario 1: rechaza la pull request de otra persona pidiendo cambios", async () => {
@@ -230,7 +273,10 @@ test("la dirección de otro proyecto no revisa ni publica nada", async () => {
 });
 
 test("el orquestador lanza review-pr solo cuando la persona la pide", () => {
-  const text = readFileSync(join(root, ".apm/skills/delivery-workflow/SKILL.md"), "utf8");
+  const dir = join(root, ".apm/skills/delivery-workflow");
+  const text = [join(dir, "SKILL.md"), ...readdirSync(join(dir, "references")).map((f) => join(dir, "references", f))]
+    .map((f) => readFileSync(f, "utf8"))
+    .join("\n");
   assert.match(text, /\*\*Revisar una pull request:\*\*.*`review-pr`.*solo cuando la persona la pide/);
   assert.match(text, /- \*\*Skill `review-pr`:\*\*/);
 });

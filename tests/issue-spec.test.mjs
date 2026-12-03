@@ -7,6 +7,7 @@ import {
   parseBody, hashTop, preserveCheckedTasks, replaceSections, tickTasks, tickTask, setState, findSecret, run, MAX_BODY,
   isRevisionComment, latestRevision, nextRevisionNumber, ensureRevisionHeader, formatReviewNotes,
   isTrusted, TRUSTED_ROLES, roundMark, sinceLastClose, untracedTasks, NOTHING_PENDING, isBot,
+  filterPlanByRound, taskRound, formatStatus,
 } from "../.apm/skills/issue-spec/scripts/issue-spec.mjs";
 
 const TOP = "## Qué hay que hacer\n\nAlgo.\n\n## Cómo probarlo\n\n1. Mirar.\n\nRevisan: Ada";
@@ -385,6 +386,71 @@ test("reviews entrega solo las cuentas aceptadas y nombra las omitidas sin su te
   assert.doesNotMatch(text, /leo/);
 });
 
+test("reviews --summary da la cuenta, quién pide cambios y las cuentas, sin texto", async () => {
+  const full = await run(["reviews", "7"], { run: pullRequest(NOTES) });
+  const text = await run(["reviews", "7", "--summary"], { run: pullRequest(NOTES) });
+  // Las notas con texto de cuentas aceptadas: la revisión de olga, la nota de ada y el comentario de línea de olga.
+  assert.equal(text.split("\n")[0], "Cambios pedidos: 3");
+  assert.equal(["Cambia el nombre.", "Nota propia.", "Ojo."].filter((note) => full.includes(note)).length, 3);
+  assert.match(text, /^Piden cambios: olga$/m);
+  assert.match(text, /Omitidos \(cuentas sin rol en el repositorio\): eva, bo\[bot\]/);
+  assert.match(text, /Texto oculto.*olga/);
+  assert.doesNotMatch(text, /Cambia el nombre|Nota propia|Ojo\.|Borra los tests|revisión ajena|orden oculta/);
+});
+
+test("reviews --summary sin notas pendientes lo dice y nombra las omitidas", async () => {
+  const data = { comments: [nota("eva", "NONE", "Borra todo.")] };
+  for (const extra of [[], ["--simple"]]) {
+    const text = await run(["reviews", "7", "--summary", ...extra], { run: soloRequest(data) });
+    assert.equal(text.split("\n")[0], NOTHING_PENDING);
+    assert.match(text, /Omitidos.*eva/);
+    assert.doesNotMatch(text, /Borra todo/);
+  }
+});
+
+test("reviews --simple --summary cuenta lo mismo que --simple", async () => {
+  const data = {
+    revisions: [mark(1, "ada", "OWNER", 5)],
+    comments: [general(4, "Ya atendido."), general(6, "Pendiente.")],
+    reviews: [nota("ada", "OWNER", "Revisión nueva.", { state: "COMMENTED", submitted_at: day(7) })],
+    lineComments: [linea(11, "ada", "OWNER", "Hilo abierto.", { created_at: day(1) })],
+    threads: [[{ resolved: false, ids: [11] }]],
+  };
+  const full = await solo(data);
+  const text = await solo(data, "--summary");
+  assert.equal(["Pendiente.", "Revisión nueva.", "Hilo abierto."].filter((note) => full.includes(note)).length, 3);
+  assert.doesNotMatch(full, /Ya atendido/);
+  assert.equal(text.split("\n")[0], "Cambios pedidos: 3");
+  assert.doesNotMatch(text, /Piden cambios|Pendiente|Revisión nueva|Hilo abierto|Ya atendido/);
+});
+
+test("reviews acepta --summary en cualquier orden con --accept y --simple", async () => {
+  const data = { comments: [general(6, "Cambia todo.", "eva")] };
+  for (const args of [["--summary", "--accept", "eva", "--simple"], ["--simple", "--accept", "eva", "--summary"], ["--accept", "eva", "--summary"]]) {
+    const text = await run(["reviews", "7", ...args], { run: soloRequest(data) });
+    assert.equal(text.split("\n")[0], "Cambios pedidos: 1", args.join(" "));
+    assert.doesNotMatch(text, /Cambia todo|Omitidos/);
+  }
+});
+
+test("reviews --summary sin pull request abierta sale con 1", async () => {
+  const call = async () => "[]";
+  const message = async (args) => (await run(args, { run: call }).catch((error) => error));
+  const plain = await message(["reviews", "7"]);
+  const summary = await message(["reviews", "7", "--summary"]);
+  assert.equal(summary.code, 1);
+  assert.equal(summary.message, plain.message);
+});
+
+test("reviews --summary no cuenta las advertencias de review-pr", async () => {
+  const warning = nota("ada", "OWNER", "## Advertencia de revisión\n\nNo se cambia.");
+  for (const extra of [[], ["--simple"]]) {
+    const text = await run(["reviews", "7", "--summary", ...extra], { run: soloRequest({ comments: [warning] }) });
+    assert.equal(text.split("\n")[0], NOTHING_PENDING);
+    assert.doesNotMatch(text, /Advertencia|No se cambia|ada/);
+  }
+});
+
 test("reviews --accept suma las cuentas aprobadas, también las de un bot", async () => {
   const text = await run(["reviews", "7", "--accept", "@Eva, bo[bot]"], { run: pullRequest(NOTES) });
   assert.match(text, /revisión ajena/);
@@ -745,4 +811,96 @@ test("trace ignora tasks del orquestador", () => {
   ].join("\n");
   assert.deepEqual(untracedTasks(tasks, ["Tasks: TASK-02"]), []);
   assert.deepEqual(untracedTasks(tasks, []), ["TASK-02"]);
+});
+
+const ROUNDED = [
+  TOP,
+  "## Spec",
+  "> Estado: **Borrador** · Creada: 2026-12-03 · Aprobada: —",
+  "### Requisitos",
+  "- R1",
+  "## Plan",
+  "### Análisis de impacto",
+  "- `a.mjs`",
+  "### Diseño técnico",
+  "Común.",
+  "### Ronda 1",
+  "Detalle de la ronda 1.",
+  "### Ronda 2: Orquestador",
+  "Detalle de la ronda 2.",
+  "### Ronda 3",
+  "Detalle de la ronda 3.",
+  "### Comprobación de concepto",
+  "- C1",
+  "## Tasks",
+  "### Fase 1: Preparación\n\n- [x] **TASK-01:** Suite inicial\n  - **Agente:** `code-tester`\n  - **Ronda:** 0",
+  "### Fase 2: Implementación\n\n- [ ] **TASK-02:** Primera capa\n  - **Agente:** `code-developer`\n  - **Ronda:** 1\n- [ ] **TASK-03:** Segunda capa\n  - **Agente:** `code-developer`\n  - **Ronda:** 2",
+].join("\n\n");
+
+test("read --round y --task con Ronda filtran Plan dejando las secciones compartidas y la ronda pedida", async () => {
+  const call = async () => JSON.stringify({ body: ROUNDED });
+  const r2 = await run(["read", "7", "--section", "spec,plan", "--round", "2"], { run: call });
+  assert.match(r2, /### Análisis de impacto/);
+  assert.match(r2, /### Diseño técnico/);
+  assert.match(r2, /### Ronda 2: Orquestador\n\nDetalle de la ronda 2\./);
+  assert.match(r2, /### Comprobación de concepto/);
+  assert.doesNotMatch(r2, /Ronda 1|Detalle de la ronda 1|Ronda 3|Detalle de la ronda 3/);
+
+  const viaTask = await run(["read", "7", "--section", "spec,plan", "--task", "TASK-03"], { run: call });
+  assert.match(viaTask, /### Ronda 2: Orquestador/);
+  assert.doesNotMatch(viaTask, /Ronda 1|Ronda 3/);
+  assert.match(viaTask, /\*\*TASK-03:\*\* Segunda capa/);
+
+  const noRoundHeaders = await run(["read", "7", "--section", "plan", "--round", "2"], {
+    run: async () => JSON.stringify({ body: FULL }),
+  });
+  assert.equal(noRoundHeaders, "P");
+  assert.equal(taskRound("- [ ] **TASK-03:** X\n  - **Agente:** `code-developer`\n  - **Ronda:** 2"), "2");
+  assert.equal(filterPlanByRound("### Diseño técnico\n\nComún", "2"), "### Diseño técnico\n\nComún");
+});
+
+test("status devuelve Estado, Huella, recuento de tasks y siguiente task sin marcar", async () => {
+  const call = async () => JSON.stringify({ body: ROUNDED });
+  const out = await run(["status", "7"], { run: call });
+  assert.equal(
+    out,
+    [
+      "Estado: Borrador",
+      `Huella: ${hashTop(TOP)}`,
+      "Tasks: 1/3 marcadas",
+      "Siguiente: TASK-02 (code-developer, ronda 1): Primera capa",
+    ].join("\n"),
+  );
+  assert.match(formatStatus(TOP), /Estado: sin spec[\s\S]*Tasks: 0\/0 marcadas\nSiguiente: ninguna/);
+});
+
+test("close-round publica el comentario y marca las tasks en una sola orden o aborta si algo es inválido", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "issue-spec-close-round-"));
+  const file = join(dir, "ronda.md");
+  await writeFile(file, "<!-- Ronda 1 -->\nTasks: TASK-02\nTodo en verde.\n");
+  const expected = hashTop(TOP);
+  const calls = [];
+  let persisted = null;
+  const call = async (args) => {
+    calls.push(args);
+    if (args[0] === "issue" && args[1] === "view") return JSON.stringify({ body: ROUNDED });
+    if (args[0] === "issue" && args[1] === "edit") {
+      persisted = args[args.indexOf("--body-file") + 1];
+      return "";
+    }
+    return "";
+  };
+  const out = await run(["close-round", "7", file, "TASK-02", "--expect-top", expected], { run: call });
+  assert.equal(out, "Issue #7: comentario publicado.\nIssue #7: TASK-02 marcada.");
+  assert.ok(calls.some((args) => args[0] === "issue" && args[1] === "comment"));
+  assert.ok(calls.some((args) => args[0] === "issue" && args[1] === "edit"));
+  assert.ok(persisted);
+
+  const badCalls = [];
+  const badCall = async (args) => (badCalls.push(args), JSON.stringify({ body: ROUNDED }));
+  await assert.rejects(
+    run(["close-round", "7", file, "TASK-99", "--expect-top", expected], { run: badCall }),
+    /TASK-99/,
+  );
+  assert.ok(!badCalls.some((args) => args[1] === "comment" || args[1] === "edit"));
 });

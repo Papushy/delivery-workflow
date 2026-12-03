@@ -28,8 +28,34 @@ Cada agente tiene asignado un nivel y cada herramienta selecciona, entre los mod
 | `pr-reviewer`, `pr-judge` | pesado | Revisan la pull request y deciden el resultado: un fallo que no ven puede llegar a fusionarse. |
 | `pr-second-reviewer` | segunda opinión | Revisa la misma pull request con un modelo distinto del de `pr-reviewer`, que ve otros fallos. |
 | `code-developer`, `code-tester`, `concept-tester` | estándar | Escriben código y pruebas y comparan la documentación con el código: un modelo insuficiente puede dar aprobaciones erróneas. |
+| `repo-reader` | estándar | Lee y filtra el repositorio para la entrevista: con un modelo ligero, el resumen puede dejar fuera lo que importa y la entrevista pregunta lo que el repositorio ya responde. |
 
 Los agentes `manage-issue`, `manage-pr`, `manage-branch` y `manage-commit` ya no existen: el orquestador lanza esas skills directamente, sin subagente. Si tu `configure-models` guardó modelos para ellos, se ignoran.
+
+## A dónde van los datos: la base de transferencia
+
+Cuando un agente trabaja, manda texto de tu proyecto (código, issues, a veces nombres o correos) a los servidores de una empresa, que lo procesa y devuelve la respuesta. Ese texto puede llevar datos personales, y el RGPD dice a dónde pueden viajar ([capítulo V](https://eur-lex.europa.eu/eli/reg/2016/679/oj), artículos 44 a 49; CELEX `32016R0679`).
+
+Lo que importa es el **proveedor**, no el modelo: la empresa en cuyos servidores se ejecuta y que recibe el texto. La misma familia de modelos se puede usar a través de proveedores distintos, con bases distintas. En opencode el proveedor es el prefijo del modelo (`proveedor/modelo`). En Claude Code, Codex y Cursor es la empresa de la herramienta: los fabricantes de los modelos son sus subencargados, que ella publica.
+
+### La regla
+
+Los datos personales pueden ir:
+
+1. a la UE/EEE, sin transferencia (art. 44);
+2. a un país con decisión de adecuación de la Comisión (art. 45). En EE. UU., solo a organizaciones de la lista del Marco de Privacidad de Datos, que es la que nombra la decisión;
+3. a otro sitio con cláusulas contractuales tipo (art. 46, Decisión de Ejecución 2021/914, CELEX `32021D0914`).
+
+La lista de países con decisión no se copia aquí: la mantiene la Comisión y `/configure-models` la lee en EUR-Lex cuando hace falta (las relaciones `basis_for` del RGPD y las de la Directiva 95/46, CELEX `31995L0046`, cuyas decisiones siguen valiendo por el art. 45.9). El criterio no nombra países ni modelos.
+
+### Cómo se aplica al elegir modelos
+
+- La base se declara por proveedor, con `apply --basis BASE --source URL` (en opencode, con `--provider`). Las bases son `eee`, `adecuacion`, `clausulas` y `ninguna`: salen de los artículos de arriba y están en `transfers.bases` de [agent-profiles.json](../.apm/skills/configure-models/assets/agent-profiles.json), la única fuente. `--source` es la URL del documento del proveedor que dice dónde procesa los datos: su contrato de tratamiento, su política o su lista de subencargados.
+- Se guarda con la fecha en `.git/delivery-workflow-models.json`, junto al proveedor. Si alguien pregunta «¿por qué usáis este modelo?», se enseña la ley, la fuente del proveedor y la fecha. `reset` quita los modelos y conserva las bases.
+- `detect` devuelve `transfer`: el proveedor, su base (o `null`) y las bases posibles. Sin base, `notes` dice «Falta la base de transferencia», `check-status` lo lista y el script no aplica ningún modelo de ese proveedor: los agentes heredan el del chat hasta que se declare.
+- Con `ninguna`, el script no propone ni aplica ningún modelo de ese proveedor, y `--set` con uno de ellos falla. La skill propone otro proveedor y decide la persona.
+
+Cuando el proveedor es nuevo o cambia, la skill busca ella misma dónde procesa los datos, lo cruza con la regla leída en EUR-Lex y propone la base con su fuente. La persona solo confirma. Si la skill no encuentra la fuente, no declara base y no se aplican modelos de ese proveedor.
 
 ## El modelo del orquestador
 
@@ -53,7 +79,7 @@ node .agents/skills/configure-models/scripts/configure-models.mjs review-models 
 
 `apm install` elimina la línea `model` de los agentes sin avisar, y en opencode `apm install` y `apm update` reponen además `skills:`. La eliminación de `model` está verificada con `apm` 0.35.0 en Claude Code, Cursor y Codex. Por ello:
 
-- `check-status` muestra `Modelos: desincronizado (opencode 0/8)`; si ningún agente lleva modelo, muestra `configurado, pero ningún agente lleva modelo`.
+- `check-status` muestra `Modelos: desincronizado (opencode 0/9)`; si ningún agente lleva modelo, muestra `configurado, pero ningún agente lleva modelo`.
 - Si los agentes de opencode llevan `skills:`, `check-status` lo dice y pide ejecutar `/configure-models`.
 - `/configure-models` parte de lo guardado: con Enter (o `--yes`) se restaura. Sin la skill, `apply` sin argumentos lo hace sin preguntar. Un valor guardado se considera válido si el modelo sigue en la lista actual, si no se pudo leer la lista o si se escribió a mano (en este último caso se emite un aviso, pero se conserva). Si no había nada que proponer (herramienta no disponible, lista vacía), no se guarda nada y el siguiente `apply` vuelve a proponer. Solo `--set agente=inherit` registra «heredar».
 - `apm audit` marcará esos agentes como modificados. Es el comportamiento esperado.

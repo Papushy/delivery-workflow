@@ -155,7 +155,7 @@ La pieza que reconoce el momento y llama a quien toca. Lanza los scripts de las 
 _Evitar_: agente principal, coordinador
 
 **Guardia del ciclo**:
-El hook (un plugin en opencode) de la skill `cycle-guard` que se ejecuta antes de cada herramienta del orquestador: rechaza otra issue en la misma sesión, cualquier llamada mientras hay un subagente en marcha, las esperas vacías y el contexto por encima de 80.000 tokens. Es obligatoria: sin ella el ciclo no arranca.
+El hook (un plugin en opencode) de la skill `cycle-guard` que se ejecuta antes de cada herramienta del orquestador: rechaza otra issue en la misma sesión, cualquier llamada mientras hay un subagente en marcha, las esperas vacías y el contexto por encima del umbral de la sesión: el contexto con que arranca más 50.000 tokens, con 80.000 como mínimo. Es obligatoria: sin ella el ciclo no arranca.
 _Evitar_: hook (a secas), vigilante
 
 **Trozo**:
@@ -179,7 +179,7 @@ El primer commit de una tarea, `chore: open #N`, que permite abrir la pull reque
 _Evitar_: commit inicial
 
 **Entrevista**:
-La conversación con la que se piensa la tarea, en tandas de preguntas con respuesta recomendada. Hay dos: con el repositorio y libre.
+La conversación con la que se piensa la tarea, en tandas de preguntas con respuesta recomendada. Hay dos: con el repositorio y libre. En la del repositorio, las lecturas de código, documentación e issues las hace el subagente `repo-reader`, y el orquestador pregunta con su resumen.
 _Evitar_: grill
 
 **Tanda**:

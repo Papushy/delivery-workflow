@@ -208,7 +208,7 @@ if command -v node >/dev/null 2>&1; then
   forge_status=0
   forge=$(node "$gitlab" forge 2>"$forge_error") || forge_status=$?
   if [[ $forge_status -eq 3 ]]; then
-    # Falta GITHUB_TOKEN en un host propio: se dice cómo declarar GitLab y se sigue como en GitHub.
+    # Falta FORGE_TOKEN en un host propio: se dice cómo declarar GitLab y se sigue como en GitHub.
     echo "Forge: $(cat "$forge_error")"
     forge=github
   elif [[ $forge_status -ne 0 || ( "$forge" != github && "$forge" != gitlab ) ]]; then
@@ -220,44 +220,7 @@ elif looks_like_gitlab; then
   forge=gitlab
 fi
 
-if [[ "$forge" == gitlab ]]; then
-  if command -v node >/dev/null 2>&1; then
-    node "$gitlab" status 2>&1 || true
-  else
-    echo "Forge: GitLab. No se puede comprobar el token ni la cuenta sin Node."
-  fi
-elif [[ "$forge" == github ]]; then
-  source "$(dirname "${BASH_SOURCE[0]}")/gh.sh"
-  if load_github_token 2>"$token_error"; then
-    token=yes
-    echo "Token de GitHub: GITHUB_TOKEN en .env"
-  else
-    echo "Token de GitHub: $(cat "$token_error")"
-  fi
-
-  if ! command -v gh >/dev/null 2>&1; then
-    echo "GitHub CLI: no instalado. Hace falta para la issue, la pull request, las etiquetas y la spec."
-  elif [[ "$token" == no ]]; then
-    echo "GitHub CLI: instalado, sin token"
-  elif login=$(gh api user --jq .login 2>"$user_error") && [[ -n "$login" ]]; then
-    echo "GitHub CLI: cuenta ${login}"
-  else
-    echo "GitHub CLI: $(github_user_failure "$user_error")"
-  fi
-fi
-
-if ! command -v node >/dev/null 2>&1; then
-  echo "Node: no instalado. Hace falta Node 24 o superior."
-else
-  node_version=$(node -p 'process.versions.node')
-  if (( ${node_version%%.*} >= 24 )); then
-    echo "Node: ${node_version}"
-  else
-    echo "Node: ${node_version}. Hace falta Node 24 o superior."
-  fi
-fi
-
-# OpenCode: solo si está en el PATH. Nunca para el script.
+# Compara X.Y.Z numéricamente (0 si got >= need).
 opencode_at_least() {
   local got=$1 need=$2 i
   local -a g n
@@ -273,6 +236,53 @@ opencode_at_least() {
   done
   return 0
 }
+
+if [[ "$forge" == gitlab ]]; then
+  if command -v node >/dev/null 2>&1; then
+    node "$gitlab" status 2>&1 || true
+  else
+    echo "Forge: GitLab. No se puede comprobar el token ni la cuenta sin Node."
+  fi
+elif [[ "$forge" == github ]]; then
+  source "$(dirname "${BASH_SOURCE[0]}")/gh.sh"
+  if load_github_token 2>"$token_error"; then
+    token=yes
+    echo "Token de GitHub: ${FORGE_TOKEN_NAME} en .env"
+  else
+    echo "Token de GitHub: $(cat "$token_error")"
+  fi
+
+  if ! command -v gh >/dev/null 2>&1; then
+    echo "GitHub CLI: no instalado. Hace falta para la issue, la pull request, las etiquetas y la spec."
+  else
+    if [[ "$token" == no ]]; then
+      echo "GitHub CLI: instalado, sin token"
+    elif login=$(gh api user --jq .login 2>"$user_error") && [[ -n "$login" ]]; then
+      echo "GitHub CLI: cuenta ${login}"
+    else
+      echo "GitHub CLI: $(github_user_failure "$user_error")"
+    fi
+    # Si gh es anterior a 2.82.1, avisa y sigue: gh pr edit falla en esas versiones.
+    if gh_version_raw=$(gh version 2>/dev/null) &&
+      [[ "$gh_version_raw" =~ gh\ version\ ([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+      gh_version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
+      if ! opencode_at_least "$gh_version" 2.82.1; then
+        echo "gh ${gh_version}: GitHub CLI está desactualizado. Actualiza gh a 2.82.1 o superior: gh pr edit falla en versiones antiguas. Aviso no bloqueante."
+      fi
+    fi
+  fi
+fi
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "Node: no instalado. Hace falta Node 24 o superior."
+else
+  node_version=$(node -p 'process.versions.node')
+  if (( ${node_version%%.*} >= 24 )); then
+    echo "Node: ${node_version}"
+  else
+    echo "Node: ${node_version}. Hace falta Node 24 o superior."
+  fi
+fi
 
 if command -v opencode >/dev/null 2>&1; then
   if opencode_raw=$(opencode --version 2>/dev/null) &&

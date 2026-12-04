@@ -24,6 +24,15 @@ const CYCLE_AGENTS = [
   "legal-advisor.agent.md",
 ];
 
+const ISSUE_SPEC_CYCLE_AGENTS = [
+  "code-developer.agent.md",
+  "code-tester.agent.md",
+  "concept-developer.agent.md",
+  "concept-tester.agent.md",
+];
+
+const NODE_ISSUE_SPEC = /node "\.agents\/skills\/issue-spec\/scripts\/issue-spec\.mjs"/;
+
 const PARSE_PATTERNS = [
   String.raw`^Issue:\s+([1-9][0-9]*)\s*$`,
   String.raw`^Huella:\s+([0-9a-f]+)\s*$`,
@@ -75,15 +84,15 @@ test("cierre_de_bloque_documentacion_sesion_nueva_y_checklist", () => {
     "SKILL: concept-developer en sesión nueva para el cierre",
   );
   assert.ok(
-    skill.includes("Antes de cerrar su task de documentación, cruza la tabla `## Documentos` de `AGENTS.md`"),
+    skill.includes("Cruza las entradas de la tabla `## Documentos` de `AGENTS.md`"),
     "SKILL: checklist de cruce de la tabla de documentos",
   );
   assert.ok(
-    skill.includes("también `docs/security.md` y `docs/system-card.md` si figuran"),
+    skill.includes("incluyendo `docs/security.md` y `docs/system-card.md` si figuran"),
     "SKILL: no olvidar security.md y system-card.md",
   );
   assert.ok(
-    skill.includes("dice en el reporte qué ficheros comprobó, cuáles cambió y cuáles dejó igual con su motivo"),
+    skill.includes("reporta qué ficheros comprobó, cambió o dejó igual y por qué"),
     "SKILL: el reporte lista comprobados, cambiados y sin cambios con motivo",
   );
   assert.ok(skill.includes("**Cierre del bloque:** No gasta ronda."), "SKILL: la literal del cierre sigue intacta");
@@ -93,17 +102,55 @@ test("cierre_de_bloque_documentacion_sesion_nueva_y_checklist", () => {
     "concept-developer: el encargo de cierre llega en sesión nueva",
   );
   assert.ok(
-    agent.includes("Antes de cerrar tu task de documentación, cruza la tabla `## Documentos` de `AGENTS.md`"),
+    agent.includes("Cruza las entradas de la tabla `## Documentos` de `AGENTS.md`"),
     "concept-developer: checklist de cruce de la tabla de documentos",
   );
   assert.ok(
-    agent.includes("No dejes sin revisar `docs/security.md` ni `docs/system-card.md` cuando figuren en la tabla"),
+    agent.includes("incluye `docs/security.md` y `docs/system-card.md` si figuran"),
     "concept-developer: no dejar sin revisar security.md y system-card.md",
   );
   assert.ok(
-    agent.includes("los ficheros de documentación comprobados, los que has cambiado y los que has dejado igual con su motivo"),
+    agent.includes("qué ficheros comprobó, cambió o dejó igual y por qué") ||
+      agent.includes("los ficheros de documentación comprobados, los que has cambiado y los que has dejado igual con su motivo"),
     "concept-developer: el reporte lista comprobados, cambiados y sin cambios con motivo",
   );
+});
+
+// Protege el cierre frente a lecturas masivas y comprobaciones repetidas.
+test("cierre_lee_solo_fragmentos", () => {
+  const skill = readFileSync(SKILL, "utf8");
+  const conceptDev = readFileSync(join(AGENTS, "concept-developer.agent.md"), "utf8");
+  const conceptTest = readFileSync(join(AGENTS, "concept-tester.agent.md"), "utf8");
+  const close = skill.split("3. **Cierre del bloque:**")[1].split("4. **Consultas legales:**")[0];
+
+  for (const [name, text] of [["orquestador", close], ["concept-developer", conceptDev], ["concept-tester", conceptTest]]) {
+    assert.match(text, /`grep -n`/, `${name}: localiza líneas sin volcar documentos`);
+    assert.match(text, /`read`[^\n]*`offset`[^\n]*`limit`/, `${name}: lee rangos acotados`);
+    assert.match(text, /No vuelques?[^\n]*`cat`[^\n]*`find`[^\n]*`git show`|prohíbe volcar[^\n]*`cat`[^\n]*`find`[^\n]*`git show`/i, `${name}: prohíbe volcados completos`);
+  }
+  assert.doesNotMatch(close, /(?:^|[.!?]\s+)(?:Usa|Ejecuta|Lanza|Lee con)\s+`?(?:cat|find|git show)\b/im);
+  assert.doesNotMatch(close, /for\s+\w+\s+in\s+[^\n]*\bcat\s+-n\b/i);
+  assert.match(close, /No pide tocar `docs\/ARCHITECTURE\.md` ni `docs\/CONSTITUTION\.md` salvo una decisión estable/);
+});
+
+test("cierre_limita_llamadas", () => {
+  const skill = readFileSync(SKILL, "utf8");
+  const flows = readFileSync(join(referencesDir, "flows.md"), "utf8");
+  const close = skill.split("3. **Cierre del bloque:**")[1].split("4. **Consultas legales:**")[0];
+
+  assert.match(close, /`concept-developer` \*\*en sesión nueva\*\*, una sola vez/);
+  assert.match(close, /`concept-developer` \*\*una sola vez más en este cierre\*\*/);
+  assert.match(close, /el encargo de corrección reúne las dos listas/);
+  assert.match(close, /No lances otra llamada por riesgo, por redacción/);
+  assert.match(flows, /única llamada de corrección de observaciones/);
+});
+
+test("orquestador_no_repite_suite", () => {
+  const skill = readFileSync(SKILL, "utf8");
+  const flows = readFileSync(join(referencesDir, "flows.md"), "utf8");
+
+  assert.match(skill, /El orquestador informa de las comprobaciones del `code-tester`; no vuelve a ejecutar la suite, tests ni linters después del commit final/);
+  assert.doesNotMatch(`${skill}\n${flows}`, /\b(?:node --test|pnpm (?:run )?test|npm (?:run )?test|pytest|ruff (?:check|format)|lint-imports)\b/i);
 });
 
 test("reduccion_de_tokens_prioridades_1_a_5_1", () => {
@@ -115,10 +162,12 @@ test("reduccion_de_tokens_prioridades_1_a_5_1", () => {
   const codeTest = readFileSync(join(AGENTS, "code-tester.agent.md"), "utf8");
 
   // Prioridad 1: lectura filtrada por ronda en code-developer y code-tester
-  assert.match(skill, /`code-developer`: `--section spec,plan --task <su task> --round <su ronda>`/);
-  assert.match(skill, /`code-tester`: `--section spec,plan --round <su ronda>`/);
-  assert.match(codeDev, /issue-spec read N --section spec,plan --task TASK-NN --round R/);
-  assert.match(codeTest, /issue-spec read N --section spec,plan --round R/);
+  assert.match(skill, /`code-developer`: `read N --section spec,plan --task <su task> --round <su ronda>`/);
+  assert.match(skill, /`code-tester`: `read N --section spec,plan --round <su ronda> --audience tests`/);
+  assert.match(skill, /TASK-01, solo `read N --task TASK-01`/);
+  assert.match(codeDev, /\.agents\/skills\/issue-spec\/scripts\/issue-spec\.mjs" read N --section spec,plan --task TASK-NN --round R/);
+  assert.match(codeTest, /\.agents\/skills\/issue-spec\/scripts\/issue-spec\.mjs" read N --task TASK-01/);
+  assert.match(codeTest, /\.agents\/skills\/issue-spec\/scripts\/issue-spec\.mjs" read N --section spec,plan --round R --audience tests/);
 
   // Prioridad 2: agrupación de tasks en rondas cohesivas por capa (objetivo 2-5 rondas)
   assert.match(conceptDev, /2 a 5 rondas de código por issue/);
@@ -139,4 +188,11 @@ test("reduccion_de_tokens_prioridades_1_a_5_1", () => {
   assert.match(conceptDev, /`read` con `offset` y `limit`, `grep` y `glob`/);
   assert.match(conceptDev, /agrupa las ediciones por documento/);
   assert.match(conceptTest, /`read` con `offset` y `limit`, `grep` y `glob`/);
+});
+
+test("invocacion_issue_spec_con_ruta_node_en_los_cuatro_agentes_del_ciclo", () => {
+  for (const file of ISSUE_SPEC_CYCLE_AGENTS) {
+    const text = readFileSync(join(AGENTS, file), "utf8");
+    assert.match(text, NODE_ISSUE_SPEC, `${file}: debe invocar issue-spec con node y la ruta bajo .agents/skills`);
+  }
 });

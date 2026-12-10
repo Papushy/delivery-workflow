@@ -13,7 +13,7 @@ Paquete [APM](https://github.com/microsoft/apm) para agentes de IA. Lleva una ta
 
 Se para cuando falta un dato necesario para la spec o para identificar a los revisores, si aparece un secreto o si falla la novena ronda o su cierre.
 
-**Una sesión, una issue.** Cada issue va en su propio chat: al terminar, el orquestador te pide abrir otro para la siguiente. Para retomar una issue en un chat nuevo, di «continúa #N».
+**Una sesión, una issue.** Cada issue va en su propio chat: al terminar, el orquestador te pide abrir otro para la siguiente. Para retomar una issue en un chat nuevo, di «continúa #N». Para trabajar varias issues a la vez, el lote crea las issues de un plan y prepara cada una en su worktree, con su propio chat.
 
 Además, `/review-pr` revisa una pull request contigo cuando lo pides: [cómo funciona](docs/REVIEW-PR.md).
 
@@ -117,6 +117,7 @@ Llama al orquestador con `/delivery-workflow` (en Codex, `$delivery-workflow`) y
 |---|---|
 | «Ayúdame a pensar cómo contar usuarios por género» | Una entrevista y un resumen. |
 | «Crea la issue y hazla: …» | Todo el flujo, de la issue al commit final. |
+| «Crea las issues de este plan: `docs/plan.md`» | Las issues del plan y, para cada una que no espera a otra, un worktree con su rama y su pull request en draft. Solo en team mode. |
 | «continúa #42» (en un chat nuevo) | Retoma la issue desde su estado: tasks marcadas y último comentario de ronda o de cierre. |
 | «Crea la issue, solo git: …» | Hasta la pull request en draft. El código lo escribes tú. |
 | «Guarda `src/users.js` con feat: count users by gender» | Commit de esos ficheros y push. |
@@ -138,7 +139,7 @@ La prosa de issues, spec, pull requests y documentación del ciclo sigue la skil
 - **Una persona por issue.** Una sola persona lleva cada issue de principio a fin. Dos personas no trabajan juntas en la misma.
 - **Identidad personal.** Cada persona usa su propio token en su [`.env`](#el-fichero-env). En el forge, el flujo actúa con esa cuenta, no con una de servicio ni con un bot.
 - **Resultados según la herramienta.** La misma tarea puede dar resultados distintos en Claude Code, Cursor, Codex y opencode. Es lo esperado.
-- **Documentos del proyecto.** Los aporta el proyecto y los agentes leen los que existan. Si falta `docs/ARCHITECTURE.md`, `concept-developer` lo crea desde una plantilla al escribir la spec; lo que no puede deducir queda como hueco y el flujo pregunta.
+- **Documentos del proyecto.** Los aporta el proyecto y los agentes leen los que existan. Para la documentación de **raíz** (README, LICENSE, NOTICE, contribución), usa `/docs-review` fuera del ciclo de una issue. Si falta `docs/ARCHITECTURE.md`, `concept-developer` lo crea desde una plantilla al escribir la spec; lo que no puede deducir queda como hueco y el flujo pregunta.
 
 ## Recomendado
 
@@ -150,6 +151,7 @@ Tras instalar, estos pasos mejoran el resultado.
   - **Context7:** `/setup-context7`. No pide instalar nada, pero envía el nombre de la librería y tu pregunta a un servicio externo, Upstash. Ver [docs/CONTEXT7.md](docs/CONTEXT7.md).
 - **Docker:** la skill `docker-best-practices`, para que el `Dockerfile` y el `docker-compose.yml` fijen versiones y se comprueben antes de la pull request. Ver [docs/DOCKER.md](docs/DOCKER.md).
 - **Sandbox preestablecido en la copia:** `/setup-sandbox` activa el sandbox en `.claude/settings.local.json`, `.cursor/sandbox.json`, `.codex/config.toml` y `opencode.json` (reglas de permiso) según las herramientas instaladas, con GitHub o el host GitLab, y los registros de npm, Node.js y PyPI. `/expand-sandbox` fusiona un dominio, un socket Unix en Claude u `origin` HTTPS cuando el sandbox bloquea un comando. Solo cubre las herramientas con local en el proyecto. La skill lanza `apply` tras tu confirmación; si el sandbox de la sesión impide escribir, pide aprobación para ejecutarlo fuera del sandbox, y si tampoco puede, te da el comando para la terminal. Ver [docs/SANDBOX.md](docs/SANDBOX.md).
+- **Documentación de raíz:** `/docs-review` comprueba qué hay en la raíz del repositorio (`README.md`, `LICENSE`, `NOTICE`, contribución en `docs/CONTRIBUTING.md` si existe la carpeta `docs/`, `.env.example` opcional, etc.), **crea lo que falte** desde plantillas sin pisar ficheros existentes y propone mejoras sobre lo que ya hay. No genera `AGENTS.md` ni `docs/CONSTITUTION.md` (van con `/setup-constitution`) ni los documentos de compliance (`/setup-compliance`). El README sigue el patrón de [sergiocortessat/job-helper](https://github.com/sergiocortessat/job-helper); la referencia está en `.apm/skills/docs-review/assets/reference.md` tras instalar el paquete. Lánzala en el **proyecto consumidor** tras `apm install`, cuando quieras dejar al día la documentación habitual antes de abrir la primera issue del flujo.
 - **Constitución del proyecto:** `/setup-constitution` genera `docs/CONSTITUTION.md`, `AGENTS.md` y, con Claude Code, `CLAUDE.md`, para que los agentes entiendan el proyecto sin leer todo el repositorio; lánzala antes de `/setup-compliance`. Ver [docs/PROJECT-CONSTITUTION.md](docs/PROJECT-CONSTITUTION.md).
 - **Compliance:** `/setup-compliance`, para tener la base de los documentos del AI Act y el RGPD del proyecto; es orientativo y no certifica cumplimiento. Ver [docs/COMPLIANCE.md](docs/COMPLIANCE.md).
 

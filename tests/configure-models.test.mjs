@@ -1183,11 +1183,48 @@ test("sin modelos detectados el orquestador no lleva modelo y no se repite la no
   assert.ok(!r.notes.some((n) => n.includes("El orquestador sigue con el modelo del chat")));
 });
 
-test("las herramientas sin skillsDir no tocan la skill del orquestador", async () => {
+test("las herramientas sin skillsDir proponen el modelo del orquestador para elegirlo en el chat, sin tocar la skill", async () => {
   const root = projectFor("cursor");
   const file = orchestratorSkill(root);
   const before = readFileSync(file, "utf8");
+  const [d] = await exec(root, ["detect", "--target", "cursor"], allRuns);
+  assert.equal(d.skills[0].where, "chat");
+  assert.ok(d.skills[0].model, "hay propuesta");
+  assert.ok(d.notes.some((n) => n.includes("ese agente también lo usará")), "avisa del agente sin modelo");
+  assert.equal(d.skills[0].source, "propuesta");
   const [r] = await exec(root, ["apply"], allRuns);
-  assert.equal(r.skills, undefined);
+  assert.equal(r.skills[0].result, "en el chat");
   assert.equal(readFileSync(file, "utf8"), before);
+});
+
+test("la persona elige el modelo del orquestador con --set y apply sin argumentos lo repite", async () => {
+  const root = projectFor("claude");
+  const file = orchestratorSkill(root);
+  const [kept] = await exec(root, ["apply", "--target", "claude", "--set", "delivery-workflow=inherit"], allRuns);
+  assert.equal(kept.skills[0].model, null);
+  assert.equal(kept.skills[0].source, "manual");
+  assert.equal(getModelMd(readFileSync(file, "utf8")), null);
+  assert.ok(!kept.notes.some((n) => n.includes("El orquestador sigue con el modelo del chat")), "elegir heredar no es un aviso");
+  const [again] = await exec(root, ["apply"], allRuns);
+  assert.equal(again.skills[0].model, null, "lo guardado se repite tras apm install");
+  assert.equal(again.skills[0].source, "guardado");
+  const [other] = await exec(root, ["apply", "--target", "claude", "--set", "delivery-workflow=haiku"], allRuns);
+  assert.equal(getModelMd(readFileSync(file, "utf8")), "haiku");
+  assert.equal(other.skills[0].source, "manual");
+  const [d] = await exec(root, ["detect", "--target", "claude"], allRuns);
+  assert.deepEqual(d.skills.map(({ model, source }) => ({ model, source })), [{ model: "haiku", source: "guardado" }]);
+});
+
+test("detect marca el modelo del orquestador como propuesta mientras la persona no elige", async () => {
+  const root = projectFor("claude");
+  orchestratorSkill(root);
+  const [d] = await exec(root, ["detect", "--target", "claude"], allRuns);
+  assert.equal(d.skills[0].source, "propuesta");
+});
+
+test("configure-models enseña el orquestador en la tabla y pregunta antes de fijarlo", () => {
+  const skill = readFileSync(new URL("../.apm/skills/configure-models/SKILL.md", import.meta.url).pathname, "utf8");
+  assert.match(skill, /añade una última fila «orquestador»/);
+  assert.match(skill, /nombre del agente o «orquestador» para cambiarlo/);
+  assert.match(skill, /--set delivery-workflow=MODELO` o `=inherit`/);
 });

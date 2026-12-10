@@ -43,11 +43,7 @@ Sin variables obligatorias.
 
 ### 4. Configuración del proyecto
 
-Sin pasos extra.
-
-## Lanzar el día
-
-\`npm test\`
+Sin pasos extra. Uso diario en docs/USAGE.md.
 
 ## Cuando algo falla
 
@@ -183,10 +179,6 @@ x
 x
 
 ### 4. Configuración del proyecto
-
-x
-
-## Lanzar el día
 
 x
 

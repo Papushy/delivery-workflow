@@ -42,11 +42,7 @@ cp .env.example .env
 <!-- cp de plantillas a rutas locales ignoradas por git (config/, data/, etc.). -->
 ```
 
-<!-- Pasos manuales (login en un navegador, permisos, CHROME_CDP_URL…). Tabla de variables opcionales del script de arranque si aplica. -->
-
-## Lanzar el día
-
-<!-- Tras el arranque: cómo ejecutar el flujo principal (terminal, notebooks). Enlaza docs/USAGE.md y docs/COMMANDS.md#ejecutar si existen; no copies aquí toda la referencia. -->
+<!-- Pasos manuales (login en un navegador, permisos, CHROME_CDP_URL…). Tabla de variables opcionales del script de arranque si aplica. Uso diario: enlaza docs/USAGE.md y docs/COMMANDS.md si existen. -->
 
 ## Cuando algo falla
 

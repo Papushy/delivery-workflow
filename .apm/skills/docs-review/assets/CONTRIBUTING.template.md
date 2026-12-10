@@ -24,4 +24,4 @@
 
 ## Licencia
 
-<!-- Misma licencia que LICENSE; conservar NOTICE si reutilizan el proyecto (patrón venturars/aTempo). -->
+<!-- Misma licencia que LICENSE; conservar NOTICE si reutilizan el proyecto. -->

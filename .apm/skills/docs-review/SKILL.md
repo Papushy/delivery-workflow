@@ -23,7 +23,7 @@ La carpeta de esta skill es la que contiene este `SKILL.md`: en opencode, Cursor
 
 Están en `<carpeta de esta skill>/assets/`. Léelas al preparar el contenido para cada `--doc`. La de cada fichero termina en `.template.md` salvo `LICENSE.template`, `NOTICE.template` y `env.example.template`.
 
-Patrones de referencia: lee `assets/reference-sergiocortessat-job-helper.md` para la **estructura del README** ([sergiocortessat/job-helper](https://github.com/sergiocortessat/job-helper)) y `assets/reference-venturars-atempo.md` para el resto de raíz ([aTempo](https://github.com/venturars/aTempo)). Resumen: README con `Requisitos`, `Arranque`, `Lanzar el día`, `Cuando algo falla`, `Documentación` y `Desarrollo con agentes`; `NOTICE` en tres líneas; contribución en `docs/CONTRIBUTING.md` si existe la carpeta `docs/`; `CHANGELOG`, `SECURITY` y `CODE_OF_CONDUCT` en raíz son opcionales.
+Lee `assets/reference.md` antes de redactar ([sergiocortessat/job-helper](https://github.com/sergiocortessat/job-helper)). Resumen: README con `Requisitos`, `Arranque`, `Cuando algo falla`, `Documentación` y `Desarrollo con agentes` (el uso diario va en `docs/USAGE.md`); `NOTICE` en tres líneas; contribución en `docs/CONTRIBUTING.md` si existe la carpeta `docs/`; `CHANGELOG`, `SECURITY` y `CODE_OF_CONDUCT` en raíz son opcionales.
 
 #### Ficheros y delegación
 

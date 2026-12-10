@@ -1150,8 +1150,17 @@ test("apply en Claude Code pone un modelo rápido y esfuerzo bajo al orquestador
   assert.ok(text.endsWith("# Skill\nmodel: no es del frontmatter\n"), "el cuerpo no cambia");
   const [again] = await exec(root, ["apply"], allRuns);
   assert.equal(again.skills[0].result, "igual");
-  await exec(root, ["reset"], allRuns);
+  const [reset] = await exec(root, ["reset"], allRuns);
+  assert.deepEqual(reset.skills, [{ skill: "delivery-workflow", result: "cambiado" }]);
   assert.equal(readFileSync(file, "utf8"), original);
+});
+
+test("detect enseña el modelo y el esfuerzo propuestos para el orquestador", async () => {
+  const root = projectFor("claude");
+  orchestratorSkill(root);
+  const [d] = await exec(root, ["detect", "--target", "claude"], allRuns);
+  assert.deepEqual(d.skills.map(({ skill, model, effort }) => ({ skill, model, effort })), [{ skill: "delivery-workflow", model: "sonnet", effort: "low" }]);
+  assert.ok(d.skills[0].why);
 });
 
 test("si un agente hereda el modelo del chat, el orquestador no lleva modelo y la salida lo dice", async () => {
@@ -1165,11 +1174,13 @@ test("si un agente hereda el modelo del chat, el orquestador no lleva modelo y l
   assert.ok(r.notes.some((n) => n.includes("El orquestador sigue con el modelo del chat")));
 });
 
-test("sin modelos detectados el orquestador no lleva modelo", async () => {
+test("sin modelos detectados el orquestador no lleva modelo y no se repite la nota", async () => {
   const root = projectFor("claude");
   const file = orchestratorSkill(root);
-  await exec(root, ["apply"], fake({}));
+  const [r] = await exec(root, ["apply"], fake({}));
   assert.equal(getModelMd(readFileSync(file, "utf8")), null);
+  assert.ok(r.notes.some((n) => n.includes("Ningún agente lleva modelo")));
+  assert.ok(!r.notes.some((n) => n.includes("El orquestador sigue con el modelo del chat")));
 });
 
 test("las herramientas sin skillsDir no tocan la skill del orquestador", async () => {

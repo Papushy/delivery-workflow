@@ -703,7 +703,8 @@ export function planChoices({ profiles, tool, detection, saved: stored, manual =
     Object.entries(profiles.agents).map(([agent, { tier }]) => [agent, choices[agent] === null ? null : effortOf(profiles, tool, tier)?.level ?? null]),
   );
   const skills = planSkills({ profiles, tool, choices, pool });
-  if (Object.values(skills).some((s) => s.held)) {
+  // Sin ningún modelo ya lo dice la nota «Ningún agente lleva modelo».
+  if (Object.values(skills).some((s) => s.held) && Object.values(choices).some((m) => m !== null)) {
     notes.push("El orquestador sigue con el modelo del chat: algún agente no lleva modelo y heredaría el del orquestador.");
   }
   return { choices, source, notes, awaiting, efforts, skills };
@@ -973,14 +974,15 @@ async function applyOne({ profiles, root, tool, state, opts, runner }) {
 async function resetOne({ profiles, root, tool, state }) {
   const choices = Object.fromEntries(Object.keys(profiles.agents).map((a) => [a, null]));
   const files = applyToFiles({ profiles, root, tool, choices });
-  if (profiles.tools[tool].skillsDir) {
-    applyToSkills({ profiles, root, tool, skills: Object.fromEntries(Object.keys(profiles.skills ?? {}).map((s) => [s, { model: null, effort: null }])) });
-  }
+  const skillFiles = profiles.tools[tool].skillsDir
+    ? applyToSkills({ profiles, root, tool, skills: Object.fromEntries(Object.keys(profiles.skills ?? {}).map((s) => [s, { model: null, effort: null }])) })
+    : [];
   delete state.tools[tool];
   return {
     tool,
     name: profiles.tools[tool].name,
     agents: files.map((f) => ({ agent: f.agent, result: f.result })),
+    ...(skillFiles.length ? { skills: skillFiles.map(({ skill, result }) => ({ skill, result })) } : {}),
     notes: ["Los agentes vuelven a heredar el modelo del chat."],
   };
 }

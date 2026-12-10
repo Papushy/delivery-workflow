@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Adelanta la rama base local a su remoto solo en fast-forward.
-# No cambia la rama en la que estás.
+# Con --simple, también cambia a staging.
 
 set -euo pipefail
 
@@ -96,16 +96,16 @@ if git show-ref --verify --quiet "refs/heads/${base}"; then
   fi
   if [[ $(git rev-parse --abbrev-ref HEAD) == "$base" ]]; then
     git merge --ff-only "origin/${base}"
+  elif [[ "$solo" == yes ]]; then
+    # Git solo actualiza la rama si puede cambiar a ella.
+    git switch -C "$base" "origin/${base}"
   else
     git branch -f "$base" "origin/${base}"
   fi
+elif [[ "$solo" == yes ]]; then
+  git switch -c "$base" "origin/${base}"
 else
   git branch "$base" "origin/${base}"
 fi
 
 echo "${base} quedó en $(git rev-parse --short "$base")."
-
-# En simple mode no hay rama de tarea: se trabaja en staging.
-if [[ "$solo" == yes && $(git rev-parse --abbrev-ref HEAD) != "$base" ]]; then
-  git switch "$base"
-fi

@@ -94,9 +94,9 @@ El orquestador no es un agente con fichero propio: es la sesión donde llamas a 
 
 Un subagente sin modelo hereda el de la sesión, y la skill cambia el de la sesión. Por eso el orquestador solo lleva modelo cuando todos los agentes llevan el suyo: si uno hereda (sin modelos detectados, sin base de transferencia o con `--set agente=inherit`), `apply` quita el modelo de la skill y las notas lo dicen. `reset` también lo quita. Un `model` o `effort` escrito a mano en el frontmatter de esa skill se sustituye en cada `apply`, igual que en los agentes: para cambiarlo, edita `skills` en `agent-profiles.json`.
 
-**En opencode lo fija `/configure-models` en el comando.** APM deja `/delivery-workflow` como comando en `.opencode/commands/delivery-workflow.md`, y opencode usa el `model` de un comando en el turno que lo ejecuta, en la misma sesión. `apply` escribe ahí el modelo del mismo nivel, del proveedor elegido (por ejemplo `anthropic/claude-sonnet-5-5`), sin esfuerzo: opencode solo lo admite como sufijo del modelo. Vale lo mismo que en Claude Code: solo si todos los agentes llevan modelo, y `reset` lo quita.
+**En opencode lo fija `/configure-models` en el comando.** APM deja `/delivery-workflow` como comando en `.opencode/commands/delivery-workflow.md`, y opencode usa el `model` de un comando en el turno que lo ejecuta, en la misma sesión. `apply` escribe ahí el modelo del mismo nivel, del proveedor elegido (por ejemplo `anthropic/claude-sonnet-5-5`), sin esfuerzo: opencode solo lo admite como sufijo del modelo. Como en Claude Code, solo lo escribe si todos los agentes llevan modelo, y `reset` lo quita.
 
-**En Cursor y Codex** `/configure-models` fija el modelo de los agentes, pero no el del orquestador: elige tú un modelo rápido en el chat. Con los agentes configurados, `concept-developer` y los revisores no lo heredan.
+**En Cursor y Codex** `/configure-models` fija el modelo de los agentes, pero no el del orquestador, porque no se ha comprobado que acepten un modelo en una skill o en un comando. Elige tú un modelo rápido en el chat. Los agentes configurados no heredan ese modelo.
 
 ## Dos modelos para revisar pull requests
 

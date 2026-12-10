@@ -153,6 +153,15 @@ test("orquestador_no_repite_suite", () => {
   assert.doesNotMatch(`${skill}\n${flows}`, /\b(?:node --test|pnpm (?:run )?test|npm (?:run )?test|pytest|ruff (?:check|format)|lint-imports)\b/i);
 });
 
+test("code_developer_avisa_una_vez_si_falta_documentacion_de_dependencias", () => {
+  const codeDev = readFileSync(join(AGENTS, "code-developer.agent.md"), "utf8");
+  assert.match(codeDev, /setup-context7\/scripts\/setup-context7\.mjs" detect/);
+  assert.match(codeDev, /tools\[\]\.docsRefresh/);
+  assert.match(codeDev, /Si hay `pending`, añade un único aviso al cierre/);
+  assert.match(codeDev, /No llames a `apply`, no cambies la regla y no reindexes/);
+  assert.match(codeDev, /Un canal `unavailable` no demuestra que una dependencia sea nueva/);
+});
+
 test("reduccion_de_tokens_prioridades_1_a_5_1", () => {
   const skill = readFileSync(SKILL, "utf8");
   const flows = readFileSync(join(root, ".apm/skills/delivery-workflow/references/flows.md"), "utf8");

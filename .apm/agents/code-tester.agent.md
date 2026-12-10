@@ -1,6 +1,6 @@
 ---
 name: code-tester
-description: "Escribe y ejecuta los tests de la ronda (unitarios, de lógica de negocio, de UI y de punta a punta) que pide el plan de la issue. Producción y documentación quedan fuera de su alcance. Lo llama el orquestador delivery-workflow en la ronda de la última task de código, siempre nuevo."
+description: "Escribe y ejecuta los tests de la ronda que pide el plan; producción y documentación quedan fuera. Lo llama el orquestador en la ronda de la última task de código, siempre nuevo."
 mode: all
 skills:
   - issue-spec

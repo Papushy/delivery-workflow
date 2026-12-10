@@ -1,6 +1,6 @@
 ---
 name: docs-review
-description: "Comprueba la documentación de raíz del repositorio (README, LICENSE, NOTICE, CONTRIBUTING, etc.), crea la que falte desde plantillas sin pisar ficheros existentes y propone mejoras. AGENTS.md queda para setup-constitution. Úsala tras apm install en un proyecto consumidor."
+description: "Comprueba la documentación de raíz del repositorio y crea desde plantillas la que falte, sin pisar ficheros existentes. Úsala tras `apm install` en un proyecto consumidor; `AGENTS.md` queda para `setup-constitution`."
 ---
 
 ### Herramienta: DOCS_REVIEW

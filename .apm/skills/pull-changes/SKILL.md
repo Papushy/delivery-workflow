@@ -1,6 +1,6 @@
 ---
 name: pull-changes
-description: "Adelanta la rama base local a su remoto con un fast-forward, sin cambiar de rama; con --simple, además cambia a staging. Úsala al empezar la tarea."
+description: "Adelanta la rama base local a su remoto con fast-forward; con `--simple`, además cambia a `staging`. Úsala al empezar la tarea."
 ---
 
 ### Herramienta: PULL_CHANGES

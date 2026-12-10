@@ -1,6 +1,6 @@
 ---
 name: concept-tester
-description: "Comprueba que la documentación del proyecto y la spec de la issue dicen lo que el código hace. Compara y reporta sin editar. Lo llama el orquestador delivery-workflow al cerrar el bloque; dentro de una issue lo continúa si la herramienta lo permite."
+description: "Comprueba que docs y spec dicen lo que hace el código: compara y reporta sin editar. Lo llama el orquestador al cerrar el bloque; puede continuar dentro de la misma issue."
 mode: all
 skills:
   - issue-spec

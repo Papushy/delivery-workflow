@@ -90,11 +90,13 @@ El orquestador no es un agente con fichero propio: es la sesión donde llamas a 
 - Cada paso relee el chat entero. En sesiones reales, un modelo lento tardaba 8–9 segundos por paso vacío frente a 4 de uno rápido, con el mismo contexto.
 - Lo pesado (la spec, el código, la revisión) lo hacen los subagentes con su propio modelo.
 
-**En Claude Code lo fija `/configure-models`.** Escribe `model` y `effort` en `.claude/skills/delivery-workflow/SKILL.md`, con el nivel y el esfuerzo de `skills` en [agent-profiles.json](../.apm/skills/configure-models/assets/agent-profiles.json): hoy `sonnet` con esfuerzo `low`. Claude Code usa ese modelo en el turno que empieza con `/delivery-workflow` escrito por la persona; si Claude abre la skill por su cuenta, la sesión sigue con el modelo del chat. El esfuerzo vale para el turno en curso.
+**En Claude Code lo fija `/configure-models` en la skill.** Escribe `model` y `effort` en `.claude/skills/delivery-workflow/SKILL.md`, con el nivel y el esfuerzo de `skills` en [agent-profiles.json](../.apm/skills/configure-models/assets/agent-profiles.json): hoy `sonnet` con esfuerzo `low`. Claude Code usa ese modelo en el turno que empieza con `/delivery-workflow` escrito por la persona; si Claude abre la skill por su cuenta, la sesión sigue con el modelo del chat. El esfuerzo vale para el turno en curso.
 
 Un subagente sin modelo hereda el de la sesión, y la skill cambia el de la sesión. Por eso el orquestador solo lleva modelo cuando todos los agentes llevan el suyo: si uno hereda (sin modelos detectados, sin base de transferencia o con `--set agente=inherit`), `apply` quita el modelo de la skill y las notas lo dicen. `reset` también lo quita. Un `model` o `effort` escrito a mano en el frontmatter de esa skill se sustituye en cada `apply`, igual que en los agentes: para cambiarlo, edita `skills` en `agent-profiles.json`.
 
-**En opencode, Cursor y Codex** `/configure-models` no lo puede fijar: elige tú un modelo rápido en el chat y ejecuta `/configure-models` para que `concept-developer` y los revisores no lo hereden.
+**En opencode lo fija `/configure-models` en el comando.** APM deja `/delivery-workflow` como comando en `.opencode/commands/delivery-workflow.md`, y opencode usa el `model` de un comando en el turno que lo ejecuta, en la misma sesión. `apply` escribe ahí el modelo del mismo nivel, del proveedor elegido (por ejemplo `anthropic/claude-sonnet-5-5`), sin esfuerzo: opencode solo lo admite como sufijo del modelo. Vale lo mismo que en Claude Code: solo si todos los agentes llevan modelo, y `reset` lo quita.
+
+**En Cursor y Codex** `/configure-models` fija el modelo de los agentes, pero no el del orquestador: elige tú un modelo rápido en el chat. Con los agentes configurados, `concept-developer` y los revisores no lo heredan.
 
 ## Dos modelos para revisar pull requests
 

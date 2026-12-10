@@ -1116,3 +1116,67 @@ test("cambiar el esfuerzo de un nivel en el perfil cambia la propuesta sin tocar
   assert.equal(r.proposal.find((p) => p.agent === "code-developer").effort, "low");
   assert.equal(r.proposal.find((p) => p.agent === "concept-developer").effort, "high");
 });
+
+// --- El modelo del orquestador (skill delivery-workflow) ---
+
+const orchestratorSkill = (root) => {
+  const dir = join(root, ".claude", "skills", "delivery-workflow");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, "SKILL.md");
+  writeFileSync(file, `---\nname: delivery-workflow\ndescription: "Orquestador."\n---\n# Skill\nmodel: no es del frontmatter\n`);
+  return file;
+};
+
+test("el perfil de cada skill que orquesta tiene un nivel que existe y una explicación", () => {
+  for (const [skill, { tier, why, effort }] of Object.entries(profiles.skills)) {
+    assert.ok(profiles.tiers[tier], `${skill}: nivel ${tier}`);
+    assert.ok(why, `${skill}: sin explicación`);
+    if (effort) assert.ok(Object.values(profiles.efforts.levels).some((l) => l.level === effort), `${skill}: esfuerzo ${effort}`);
+    assert.ok(existsSync(new URL(`../.apm/skills/${skill}/SKILL.md`, import.meta.url)), `${skill}: no existe la skill`);
+  }
+});
+
+test("apply en Claude Code pone un modelo rápido y esfuerzo bajo al orquestador; reset lo quita", async () => {
+  const root = projectFor("claude");
+  const file = orchestratorSkill(root);
+  const original = readFileSync(file, "utf8");
+  const [r] = await exec(root, ["apply"], allRuns);
+  assert.deepEqual(r.skills.map(({ skill, model, effort, result }) => ({ skill, model, effort, result })), [
+    { skill: "delivery-workflow", model: "sonnet", effort: "low", result: "cambiado" },
+  ]);
+  const text = readFileSync(file, "utf8");
+  assert.equal(getModelMd(text), "sonnet");
+  assert.equal(getEffortMd(text), "low");
+  assert.ok(text.endsWith("# Skill\nmodel: no es del frontmatter\n"), "el cuerpo no cambia");
+  const [again] = await exec(root, ["apply"], allRuns);
+  assert.equal(again.skills[0].result, "igual");
+  await exec(root, ["reset"], allRuns);
+  assert.equal(readFileSync(file, "utf8"), original);
+});
+
+test("si un agente hereda el modelo del chat, el orquestador no lleva modelo y la salida lo dice", async () => {
+  const root = projectFor("claude");
+  const file = orchestratorSkill(root);
+  await exec(root, ["apply"], allRuns);
+  const [r] = await exec(root, ["apply", "--target", "claude", "--set", "code-tester=inherit"], allRuns);
+  assert.equal(r.skills[0].model, null);
+  assert.equal(getModelMd(readFileSync(file, "utf8")), null);
+  assert.equal(getEffortMd(readFileSync(file, "utf8")), null);
+  assert.ok(r.notes.some((n) => n.includes("El orquestador sigue con el modelo del chat")));
+});
+
+test("sin modelos detectados el orquestador no lleva modelo", async () => {
+  const root = projectFor("claude");
+  const file = orchestratorSkill(root);
+  await exec(root, ["apply"], fake({}));
+  assert.equal(getModelMd(readFileSync(file, "utf8")), null);
+});
+
+test("las herramientas sin skillsDir no tocan la skill del orquestador", async () => {
+  const root = projectFor("cursor");
+  const file = orchestratorSkill(root);
+  const before = readFileSync(file, "utf8");
+  const [r] = await exec(root, ["apply"], allRuns);
+  assert.equal(r.skills, undefined);
+  assert.equal(readFileSync(file, "utf8"), before);
+});

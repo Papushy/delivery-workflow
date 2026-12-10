@@ -702,7 +702,43 @@ export function planChoices({ profiles, tool, detection, saved: stored, manual =
   const efforts = Object.fromEntries(
     Object.entries(profiles.agents).map(([agent, { tier }]) => [agent, choices[agent] === null ? null : effortOf(profiles, tool, tier)?.level ?? null]),
   );
-  return { choices, source, notes, awaiting, efforts };
+  const skills = planSkills({ profiles, tool, choices, pool });
+  if (Object.values(skills).some((s) => s.held)) {
+    notes.push("El orquestador sigue con el modelo del chat: algún agente no lleva modelo y heredaría el del orquestador.");
+  }
+  return { choices, source, notes, awaiting, efforts, skills };
+}
+
+// El modelo de las skills que orquestan (hoy, delivery-workflow), solo en la herramienta que lo acepta en la skill.
+// Un subagente sin modelo hereda el de la sesión, y la skill cambia el de la sesión: si algún agente hereda,
+// la skill no lleva modelo, para que ese agente no acabe con el modelo rápido del orquestador.
+export function planSkills({ profiles, tool, choices, pool }) {
+  if (!profiles.tools[tool]?.skillsDir) return {};
+  const everyAgent = Object.values(choices).every((m) => m !== null);
+  return Object.fromEntries(
+    Object.entries(profiles.skills ?? {}).map(([skill, { tier, effort }]) => {
+      const model = everyAgent ? resolveModel(profiles, tool, tier, pool) : null;
+      const level = model && effortKey(profiles, tool) ? effort ?? effortOf(profiles, tool, tier)?.level ?? null : null;
+      return [skill, { model, effort: level, held: !everyAgent }];
+    }),
+  );
+}
+
+export function skillPath(profiles, root, tool, skill) {
+  return join(root, profiles.tools[tool].skillsDir, skill, "SKILL.md");
+}
+
+// Escribe o quita el modelo de cada skill que orquesta. Una skill que falta se salta.
+export function applyToSkills({ profiles, root, tool, skills }) {
+  return Object.entries(skills).map(([skill, { model, effort }]) => {
+    const file = skillPath(profiles, root, tool, skill);
+    if (!existsSync(file)) return { skill, model, effort, file, result: "ausente" };
+    const before = readFileSync(file, "utf8");
+    const after = setModelMd(before, model, effort);
+    if (after === before) return { skill, model, effort, file, result: "igual" };
+    writeFileSync(file, after);
+    return { skill, model, effort, file, result: "cambiado" };
+  });
 }
 
 export function agentPath(profiles, root, tool, agent) {
@@ -857,7 +893,7 @@ export async function detectWithSaved({ profiles, root, tools, runner, models, p
     const saved = state.tools[d.tool]?.agents ?? null;
     const manual = state.tools[d.tool]?.manual ?? [];
     const records = state.transfers?.[d.tool] ?? {};
-    const { choices, source, notes, efforts } = planChoices({ profiles, tool: d.tool, detection: { ...d, proposalModels, ask }, saved, manual, provider: provider && profiles.tools[d.tool].providers ? provider : null, transfers: records });
+    const { choices, source, notes, efforts, skills } = planChoices({ profiles, tool: d.tool, detection: { ...d, proposalModels, ask }, saved, manual, provider: provider && profiles.tools[d.tool].providers ? provider : null, transfers: records });
     const who = profiles.tools[d.tool].providers ? (d.provider ?? null) : (profiles.tools[d.tool].vendor ?? null);
     return {
       ...d,
@@ -874,6 +910,7 @@ export async function detectWithSaved({ profiles, root, tools, runner, models, p
         effort: efforts[p.agent],
         effortWhy: efforts[p.agent] ? profiles.efforts.levels[p.tier].why : null,
       })),
+      ...(Object.keys(skills).length ? { skills: Object.entries(skills).map(([skill, { model, effort }]) => ({ skill, model, effort, why: profiles.skills[skill].why })) } : {}),
     };
   });
 }
@@ -889,9 +926,10 @@ async function applyOne({ profiles, root, tool, state, opts, runner }) {
     if (!who) throw new ConfigureModelsError("--basis pide saber de qué proveedor: añade --provider nombre.", 2);
     records[who] = { basis: opts.basis, ...(opts.source ? { source: opts.source } : {}), date: new Date().toISOString().slice(0, 10) };
   }
-  const { choices, source, notes, awaiting, efforts } = planChoices({ profiles, tool, detection, saved, manual: wasManual, overrides: opts.set, provider, transfers: records });
+  const { choices, source, notes, awaiting, efforts, skills } = planChoices({ profiles, tool, detection, saved, manual: wasManual, overrides: opts.set, provider, transfers: records });
   const stripped = agentsWithSkills({ profiles, root, tool });
   const files = applyToFiles({ profiles, root, tool, choices, efforts, strip: true });
+  const skillFiles = applyToSkills({ profiles, root, tool, skills });
   if (stripped.length) notes.push(`Se ha quitado «skills:» de ${stripped.length} agentes de ${profiles.tools[tool].name}: cada uno carga sus skills al usarlas.`);
   // Sin modelo propuesto no se guarda nada: «no había qué proponer» no es «elegí heredar» (eso es --set x=inherit).
   const keep = Object.keys(choices).filter((a) => choices[a] !== null || !["propuesta", "reemplazado"].includes(source[a]));
@@ -927,6 +965,7 @@ async function applyOne({ profiles, root, tool, state, opts, runner }) {
       source: source[f.agent],
       result: f.result,
     })),
+    ...(skillFiles.length ? { skills: skillFiles.map(({ skill, model, effort, result }) => ({ skill, model, effort, why: profiles.skills[skill].why, result })) } : {}),
     notes,
   };
 }
@@ -934,6 +973,9 @@ async function applyOne({ profiles, root, tool, state, opts, runner }) {
 async function resetOne({ profiles, root, tool, state }) {
   const choices = Object.fromEntries(Object.keys(profiles.agents).map((a) => [a, null]));
   const files = applyToFiles({ profiles, root, tool, choices });
+  if (profiles.tools[tool].skillsDir) {
+    applyToSkills({ profiles, root, tool, skills: Object.fromEntries(Object.keys(profiles.skills ?? {}).map((s) => [s, { model: null, effort: null }])) });
+  }
   delete state.tools[tool];
   return {
     tool,

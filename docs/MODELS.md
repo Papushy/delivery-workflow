@@ -84,13 +84,17 @@ Cuando el proveedor es nuevo o cambia, la skill busca ella misma dónde procesa 
 
 ## El modelo del orquestador
 
-El orquestador no es un agente con fichero propio: es la sesión donde llamas a `/delivery-workflow`, y usa el modelo que elijas en el chat. `/configure-models` no lo puede fijar. Elige un modelo rápido para esa sesión:
+El orquestador no es un agente con fichero propio: es la sesión donde llamas a `/delivery-workflow`. Necesita un modelo rápido:
 
 - No escribe código: lanza scripts, rellena plantillas y decide el paso siguiente.
 - Cada paso relee el chat entero. En sesiones reales, un modelo lento tardaba 8–9 segundos por paso vacío frente a 4 de uno rápido, con el mismo contexto.
 - Lo pesado (la spec, el código, la revisión) lo hacen los subagentes con su propio modelo.
 
-Los subagentes sin modelo heredan el de la sesión: si eliges un modelo rápido para el orquestador, ejecuta `/configure-models` para que `concept-developer` y los revisores no lo hereden.
+**En Claude Code lo fija `/configure-models`.** Escribe `model` y `effort` en `.claude/skills/delivery-workflow/SKILL.md`, con el nivel y el esfuerzo de `skills` en [agent-profiles.json](../.apm/skills/configure-models/assets/agent-profiles.json): hoy `sonnet` con esfuerzo `low`. Claude Code usa ese modelo en el turno que empieza con `/delivery-workflow` escrito por la persona; si Claude abre la skill por su cuenta, la sesión sigue con el modelo del chat. El esfuerzo vale para el turno en curso.
+
+Un subagente sin modelo hereda el de la sesión, y la skill cambia el de la sesión. Por eso el orquestador solo lleva modelo cuando todos los agentes llevan el suyo: si uno hereda (sin modelos detectados, sin base de transferencia o con `--set agente=inherit`), `apply` quita el modelo de la skill y las notas lo dicen. `reset` también lo quita.
+
+**En opencode, Cursor y Codex** `/configure-models` no lo puede fijar: elige tú un modelo rápido en el chat y ejecuta `/configure-models` para que `concept-developer` y los revisores no lo hereden.
 
 ## Dos modelos para revisar pull requests
 

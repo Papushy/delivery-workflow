@@ -269,6 +269,33 @@ test("con un proveedor, apply escribe un modelo por nivel en todos los agentes",
   assert.equal(getModelMd(agent(p, "code-tester")), "anthropic/claude-sonnet-5-5");
 });
 
+// El comando /delivery-workflow que APM deja en opencode, con la descripción en varias líneas como la escribe APM.
+const COMMAND = "---\ndescription: 'Orquestador del flujo de entrega: reconoce el momento\n  y llama a la skill que toca.'\n---\n\nCarga la skill `delivery-workflow` y ejecútala con estos argumentos: $ARGUMENTS\n";
+
+test("en opencode apply fija el modelo del comando del orquestador, sin esfuerzo, y reset lo quita", async () => {
+  const p = project();
+  write(p.base, ".opencode/commands/delivery-workflow.md", COMMAND);
+  const [r] = await cli(p, ["apply"]);
+  const text = read(p.base, ".opencode/commands/delivery-workflow.md");
+  assert.deepEqual(r.skills.map(({ skill, model, effort, result }) => ({ skill, model, effort, result })), [
+    { skill: "delivery-workflow", model: "anthropic/claude-sonnet-5-5", effort: null, result: "cambiado" },
+  ]);
+  assert.equal(getModelMd(text), "anthropic/claude-sonnet-5-5");
+  assert.ok(!/^effort:/m.test(text));
+  assert.ok(text.endsWith("Carga la skill `delivery-workflow` y ejecútala con estos argumentos: $ARGUMENTS\n"), "el cuerpo no cambia");
+  const [again] = await cli(p, ["apply"]);
+  assert.equal(again.skills[0].result, "igual");
+  const [reset] = await cli(p, ["reset"]);
+  assert.deepEqual(reset.skills, [{ skill: "delivery-workflow", result: "cambiado" }]);
+  assert.equal(read(p.base, ".opencode/commands/delivery-workflow.md"), COMMAND);
+});
+
+test("en opencode, sin el comando del orquestador, apply lo salta y lo dice", async () => {
+  const p = project();
+  const [r] = await cli(p, ["apply"]);
+  assert.equal(r.skills[0].result, "ausente");
+});
+
 test("con varios proveedores no hay propuesta hasta elegir uno", async () => {
   const p = project();
   const [none] = await cli(p, ["detect"], models(TWO));

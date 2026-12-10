@@ -710,11 +710,16 @@ export function planChoices({ profiles, tool, detection, saved: stored, manual =
   return { choices, source, notes, awaiting, efforts, skills };
 }
 
-// El modelo de las skills que orquestan (hoy, delivery-workflow), solo en la herramienta que lo acepta en la skill.
+// Dónde lleva modelo el orquestador: la skill en Claude Code (`skillsDir`), el comando en opencode (`commandsDir`).
+function orchestratorDir(profiles, tool) {
+  return profiles.tools[tool]?.skillsDir ?? profiles.tools[tool]?.commandsDir ?? null;
+}
+
+// El modelo de las skills que orquestan (hoy, delivery-workflow), solo en la herramienta que lo acepta en la skill o en su comando.
 // Un subagente sin modelo hereda el de la sesión, y la skill cambia el de la sesión: si algún agente hereda,
 // la skill no lleva modelo, para que ese agente no acabe con el modelo rápido del orquestador.
 export function planSkills({ profiles, tool, choices, pool }) {
-  if (!profiles.tools[tool]?.skillsDir) return {};
+  if (!orchestratorDir(profiles, tool)) return {};
   const everyAgent = Object.values(choices).every((m) => m !== null);
   return Object.fromEntries(
     Object.entries(profiles.skills ?? {}).map(([skill, { tier, effort }]) => {
@@ -726,7 +731,8 @@ export function planSkills({ profiles, tool, choices, pool }) {
 }
 
 export function skillPath(profiles, root, tool, skill) {
-  return join(root, profiles.tools[tool].skillsDir, skill, "SKILL.md");
+  const t = profiles.tools[tool];
+  return t.skillsDir ? join(root, t.skillsDir, skill, "SKILL.md") : join(root, t.commandsDir, `${skill}.md`);
 }
 
 // Escribe o quita el modelo de cada skill que orquesta. Una skill que falta se salta.
@@ -974,7 +980,7 @@ async function applyOne({ profiles, root, tool, state, opts, runner }) {
 async function resetOne({ profiles, root, tool, state }) {
   const choices = Object.fromEntries(Object.keys(profiles.agents).map((a) => [a, null]));
   const files = applyToFiles({ profiles, root, tool, choices });
-  const skillFiles = profiles.tools[tool].skillsDir
+  const skillFiles = orchestratorDir(profiles, tool)
     ? applyToSkills({ profiles, root, tool, skills: Object.fromEntries(Object.keys(profiles.skills ?? {}).map((s) => [s, { model: null, effort: null }])) })
     : [];
   delete state.tools[tool];

@@ -131,7 +131,7 @@ El ciclo de una tarea de cualquier tipo que toca como mucho tres ficheros nombra
 _Evitar_: ciclo rápido, modo ligero
 
 **Ronda**:
-Una vuelta del ciclo: una task de código y sus tests. Hay nueve como máximo.
+Una vuelta del ciclo: una task de código. `code-tester` entra en la ronda de la última y prueba todas juntas. Hay nueve como máximo.
 _Evitar_: iteración, intento
 
 **Pasada**:

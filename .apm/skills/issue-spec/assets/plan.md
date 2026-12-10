@@ -64,8 +64,7 @@
 ### Ronda 1
 
 <!--
-  El plan tiene una ronda de código por defecto. Abre otra solo cuando una parte necesita la anterior
-  implementada y probada, y detalla cada ronda bajo «### Ronda N» (de 1 a 9).
+  Si el cambio tiene más de una ronda de código, detalla cada ronda bajo «### Ronda N» (de 1 a 9).
   issue-spec read --round N filtra por audiencia: code-developer (análisis, diseño y su ronda),
   code-tester (además estrategia y traducción a tests), cierre (análisis, diseño y comprobación de concepto).
   --task TASK-NN infiere la audiencia del agente de la task; --audience la fija explícitamente.

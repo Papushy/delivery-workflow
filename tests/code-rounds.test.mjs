@@ -62,7 +62,7 @@ test("fallo_de_codigo_vuelve_a_code_developer_de_su_task", () => {
   assert.match(codeTest, /`spec` si la spec es ambigua, se contradice o no cubre el caso/);
   assert.match(codeTest, /Si dudas, o no sabes qué task la causa, `spec`/);
   assert.match(codeTest, /las de `código`, con la task de `code-developer` cuyo código falla/);
-  assert.match(read(join(AGENTS, "concept-developer.agent.md")), /\*\*Comprobación fallida de `spec`:\*\*/);
+  assert.match(read(join(AGENTS, "concept-developer.agent.md")), /De una ronda de código te llegan solo las que `code-tester` marca como `spec` \(o sin tipo\)/);
 
   // Ronda del plan es solo para code-developer y no casa con el patrón de Ronda del bloque fijo.
   assert.match(read(SKILL), /la primera línea tras el bloque del encargo de `code-developer` es `Ronda del plan: R`/);

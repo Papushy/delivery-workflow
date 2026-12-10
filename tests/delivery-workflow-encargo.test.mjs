@@ -143,6 +143,84 @@ test("cierre_limita_llamadas", () => {
   assert.match(close, /el encargo de corrección reúne las dos listas/);
   assert.match(close, /No lances otra llamada por riesgo, por redacción/);
   assert.match(flows, /única llamada de corrección de observaciones/);
+  assert.match(
+    close,
+    /Un cierre lanza como mucho dos `concept-developer` \(el encargo de cierre del paso 3\.1 y la única corrección del paso 3\.5\) y dos `concept-tester`/,
+  );
+  assert.match(close, /El `concept-developer` del paso 3\.7 cuenta como la primera llamada del cierre siguiente, no como una extra/);
+});
+
+const closeStep7 = () => {
+  const skill = readFileSync(SKILL, "utf8");
+  const close = skill.split("3. **Cierre del bloque:**")[1].split("4. **Consultas legales:**")[0];
+  return close.split("\n   7. ")[1];
+};
+
+test("cierre_fallo_de_documentacion_se_corrige_en_3_7", () => {
+  const step7 = closeStep7();
+  const conceptDev = readFileSync(join(AGENTS, "concept-developer.agent.md"), "utf8");
+  const failed = conceptDev.split("**Comprobación fallida:**")[1].split("\n   - **")[0];
+
+  assert.match(step7, /Si todas piden cambiar solo documentación, la spec o el plan, ese `concept-developer` las corrige en esa misma llamada y no añade task/);
+  assert.match(step7, /el cierre siguiente lanza solo `concept-tester`, sobre los ficheros y secciones que esa llamada cambió/);
+  assert.match(step7, /sin otro `concept-developer` por esas comprobaciones/);
+  assert.match(step7, /Tras una corrección hecha en la llamada, la ronda siguiente es solo el cierre nuevo: no lanza `code-developer` ni `code-tester`, y gasta ronda/);
+  assert.match(step7, /- \*\*Contexto:\*\* Antes de lanzar `concept-developer`, resume en pocas líneas la huella, las tasks pendientes, las comprobaciones fallidas, las observaciones anotadas, las respuestas legales y el primer `CL-NN` libre/);
+  const step2 = readFileSync(SKILL, "utf8").split("3. **Cierre del bloque:**")[1].split("\n   2. ")[1].split("\n")[0];
+  assert.match(step2, /que revisa el bloque entero; tras una corrección hecha en la llamada del paso 3\.7, solo los ficheros y secciones que esa llamada cambió\./);
+  assert.match(failed, /Si el encargo viene del cierre del bloque \(paso 3\.7\) y todas las comprobaciones fallidas piden cambiar solo documentación, la spec o el plan, corrígelas en esta misma llamada, sin añadir task/);
+  assert.match(failed, /lista los ficheros y secciones que cambias para que el cierre siguiente los revise/);
+});
+
+test("cierre_fallo_de_codigo_sigue_con_task", () => {
+  const step7 = closeStep7();
+  const conceptDev = readFileSync(join(AGENTS, "concept-developer.agent.md"), "utf8");
+  const failed = conceptDev.split("**Comprobación fallida:**")[1].split("\n   - **")[0];
+
+  assert.match(step7, /Si alguna pide cambiar código o tests, también si se mezclan con documentación, añade la task de `code-developer` y la ronda siguiente la implementa/);
+  assert.match(failed, /Si alguna pide cambiar código o tests, también si se mezclan con documentación, añade la task de `code-developer` como arriba/);
+  assert.match(failed, /es de `code-developer` si cambia código y tuya si solo cambia documentación/);
+  assert.match(failed, /Con comprobaciones fallidas de una ronda de código no cambia/);
+});
+
+const REPORT_AGENTS = ["code-developer", "code-tester", "concept-developer", "concept-tester"];
+const formatting = (agent) => {
+  const text = readFileSync(join(AGENTS, `${agent}.agent.md`), "utf8");
+  return text.split("4. **Formateo:**")[1].split("\n\n## ")[0];
+};
+
+test("agentes_del_ciclo_devuelven_cinco_lineas_y_reporte", () => {
+  for (const agent of REPORT_AGENTS) {
+    const f = formatting(agent);
+    assert.match(f, /reporte completo en el fichero de la línea `Reporte:` del encargo, fuera del repositorio/, agent);
+    assert.match(f, /como mucho 5 líneas/, agent);
+    assert.match(f, /recuento de tus listas en una línea/, agent);
+    assert.match(f, /la ruta del fichero de reporte/, agent);
+    assert.match(f, /citan `fichero:línea`/, agent);
+    assert.match(f, /el chat da solo el recuento y el fichero los lleva todos, uno por línea/, agent);
+  }
+  assert.match(formatting("code-developer"), /resultado de linter, formateador y fronteras/);
+  assert.match(formatting("code-developer"), /documentación ha quedado desfasada con su motivo/);
+  assert.match(formatting("code-tester"), /los tests escritos, las comprobaciones que han fallado y la «documentación desfasada» con su motivo/);
+  const cd = formatting("concept-developer");
+  assert.match(cd, /5\) la huella, solo si publicaste un comentario de revisión/);
+  assert.match(cd, /los ficheros de documentación comprobados, los que has cambiado y los que has dejado igual con su motivo, los huecos y las «Consultas legales»/);
+  const ct = formatting("concept-tester");
+  assert.match(ct, /«Observaciones de documentación» y las «Observaciones de redacción» en dos listas separadas/);
+  assert.match(ct, /`CL-NN`/);
+  const ctText = readFileSync(join(AGENTS, "concept-tester.agent.md"), "utf8");
+  assert.match(ctText, /no edita el repositorio ni la issue/);
+  assert.match(ctText, /El único fichero que escribe es su reporte, en la ruta de `Reporte:` del encargo/);
+});
+
+test("agentes_del_ciclo_sin_reporte_devuelven_todo", () => {
+  for (const agent of REPORT_AGENTS) {
+    assert.match(
+      formatting(agent),
+      /Si el encargo no trae `Reporte:` o no puedes escribir el fichero, devuelve el reporte completo en el chat y di por qué/,
+      agent,
+    );
+  }
 });
 
 test("orquestador_no_repite_suite", () => {
@@ -218,6 +296,69 @@ test("opencode_continuar_subagent_exige_agent_y_sessionID", () => {
   assert.match(section, /siempre nuevos/, "code-developer, code-tester y revisores de PR se lanzan siempre nuevos");
 });
 
+// Paso 2 (Validación) de concept-developer, hasta el párrafo del cierre: lo que aplica a la ronda 0.
+const round0Validation = (agent) => {
+  const validation = agent.split("2. **Validación:**")[1]?.split("3. **Procesamiento:**")[0] ?? "";
+  return validation.split("En el cierre")[0];
+};
+
+test("concept_developer_lee_por_rangos_en_la_ronda_0", () => {
+  const agent = readFileSync(join(AGENTS, "concept-developer.agent.md"), "utf8");
+  const round0 = round0Validation(agent);
+  assert.ok(round0, "concept-developer debe tener el paso 2 de Validación");
+
+  // RF-11: la issue y las tres plantillas, una sola vez por issue.
+  for (const template of ["assets/spec.md", "assets/plan.md", "assets/tasks.md"]) {
+    assert.ok(round0.includes(template), `la ronda 0 nombra la plantilla ${template}`);
+  }
+  assert.match(round0, /una sola vez por issue/, "la issue y las plantillas se leen una vez por issue");
+  // CB-06: continuado en la misma issue, solo lo que cambió.
+  assert.match(round0, /continuada[^.]*misma issue[^.]*\./, "describe la llamada continuada en la misma issue");
+  assert.match(round0, /solo lo que el encargo dice que cambió/, "continuado, pide solo lo que cambió");
+
+  // RF-12: documentos por partes, con grep -n y read con offset y limit.
+  assert.ok(round0.includes("`docs/ARCHITECTURE.md`"), "nombra docs/ARCHITECTURE.md");
+  assert.ok(round0.includes("`grep -n`"), "localiza encabezados con grep -n");
+  assert.match(round0, /`read` \(`offset` y `limit`\)|`read` con `offset` y `limit`/, "lee con read, offset y limit");
+  // Prohíbe volcarlos con cat, find o git show en la ronda 0.
+  const ban = round0.split(/\.\s+/).find((s) => /^No /.test(s) && s.includes("`cat`"));
+  assert.ok(ban, "la ronda 0 prohíbe volcar documentos");
+  for (const tool of ["`cat`", "`find`", "`git show`"]) {
+    assert.ok(ban.includes(tool), `la prohibición nombra ${tool}`);
+  }
+
+  // Herramientas: plantillas leídas una vez y docs por partes.
+  const tools = agent.split("## 4. Herramientas y APIs Asignadas")[1]?.split("## 5.")[0] ?? "";
+  const issueSpecTool = tools.split("\n").find((l) => l.includes("**Skill `issue-spec`:**")) ?? "";
+  assert.match(issueSpecTool, /una sola vez por issue/, "herramientas: plantillas una vez por issue");
+  const docsTool = tools.split("\n").find((l) => l.includes("**`docs/` y `README.md`:**")) ?? "";
+  assert.ok(docsTool.includes("`grep -n`") && docsTool.includes("`offset`") && docsTool.includes("`limit`"), "herramientas: docs por partes");
+
+  // Qué lee cada uno (orquestador) dice lo mismo que RF-11.
+  const skill = readFileSync(SKILL, "utf8");
+  const line = skill.split("\n").find((l) => l.startsWith("- `concept-developer`:")) ?? "";
+  assert.match(line, /una sola vez por issue/, "Qué lee cada uno: una vez por issue");
+  assert.ok(line.includes("issue-spec/assets"), "Qué lee cada uno: nombra las plantillas");
+  assert.match(line, /solo lo que el encargo dice que cambió/, "Qué lee cada uno: continuado, solo lo que cambió");
+  assert.ok(line.includes("`grep -n`") && line.includes("`offset`") && line.includes("`limit`"), "Qué lee cada uno: docs por partes");
+});
+
+test("encargo_de_ronda_0_nombra_ficheros_sin_rangos", () => {
+  const skill = readFileSync(SKILL, "utf8");
+  const step1 = skill.split("1. **Spec:**")[1]?.split("2. **Rondas de código:**")[0] ?? "";
+  assert.ok(step1, "Ciclo completo debe tener el paso 1 Spec");
+  assert.match(step1, /`concept-developer`, ronda 0/);
+  assert.match(step1, /encargo nombra los ficheros que cita la issue/, "el encargo nombra los ficheros citados");
+  assert.match(step1, /sin rangos de líneas/, "sin rangos de líneas");
+  assert.match(step1, /rangos los localiza `concept-developer`/, "los rangos los localiza concept-developer");
+
+  // El agente espera ese encargo: los ficheros del encargo llegan sin rangos.
+  const agent = readFileSync(join(AGENTS, "concept-developer.agent.md"), "utf8");
+  const round0 = round0Validation(agent);
+  assert.match(round0, /ficheros que nombra el encargo/);
+  assert.match(round0, /sin rangos de líneas/);
+});
+
 // Limpieza del contexto y fichero de reporte: pasos 2.3, 2.4, 2.5, 3.1, 3.3 y 3.7 de «Ciclo completo».
 const cycleText = () => readFileSync(SKILL, "utf8").split("#### Ciclo completo")[1] ?? "";
 const roundsText = () => cycleText().split("2. **Rondas de código:**")[1]?.split("3. **Cierre del bloque:**")[0] ?? "";
@@ -259,8 +400,9 @@ test("limpia_el_contexto_en_tres_momentos", () => {
   assertCleansContext("paso 3.1", s31, ["el estado final (número de la última ronda y su veredicto)"], ["los informes", "las salidas de comandos", "las rondas de código"]);
 
   // Momento 3: entre la corrección fallida del paso 3.5 y el paso 3.7.
-  const s37 = step(close, 7);
-  assert.match(s37, /antes de lanzar `concept-developer`/);
+  const s37 = close.match(/^\s+- \*\*Contexto:\*\* (.*)$/m)?.[1] ?? "";
+  assert.match(step(close, 7), /^Si falla y quedan rondas:$/);
+  assert.match(s37, /^Antes de lanzar `concept-developer`/);
   assertCleansContext("paso 3.7", s37, ["las comprobaciones fallidas"], ["el reporte del `concept-tester` que falló", "paso 3.5", "su diff"]);
 });
 

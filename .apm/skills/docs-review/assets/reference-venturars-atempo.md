@@ -29,7 +29,7 @@ Trátalos como **opcionales** salvo que el equipo los pida.
 
 ## README
 
-Incluye una sección tipo «Documentación» con tabla: documento → para qué sirve. Enlaza `docs/CONTRIBUTING.md`, `AGENTS.md` y los `docs/*.md` relevantes.
+La estructura y el tono del README siguen [sergiocortessat/job-helper](https://github.com/sergiocortessat/job-helper); ver `reference-sergiocortessat-job-helper.md`. Incluye la sección «Documentación» con lista de enlaces a `docs/CONTRIBUTING.md`, `AGENTS.md` y los `docs/*.md` relevantes.
 
 ## CONTRIBUTING (en `docs/`)
 

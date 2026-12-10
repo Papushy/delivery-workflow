@@ -19,22 +19,49 @@ const detect = (root) => JSON.parse(run(["detect", "--root", root]));
 
 const README_OK = `# Demo
 
-## Descripción
-
-App de ejemplo.
+App de ejemplo en una frase.
 
 ## Requisitos
 
 Node 24.
 
-## Uso local
+## Arranque
 
-1. Clonar el repo.
-2. Ejecutar tests.
+### 1. Entorno de desarrollo
 
-## Licencia
+\`\`\`bash
+npm ci
+\`\`\`
 
-Apache-2.0; ver LICENSE.
+### 2. Servicios locales
+
+No aplica.
+
+### 3. Variables de entorno
+
+Sin variables obligatorias.
+
+### 4. Configuración del proyecto
+
+Sin pasos extra.
+
+## Lanzar el día
+
+\`npm test\`
+
+## Cuando algo falla
+
+| Código | Qué hacer |
+| --- | --- |
+| — | Revisa los logs. |
+
+## Documentación
+
+- [AGENTS.md](AGENTS.md): reglas para agentes.
+
+## Desarrollo con agentes
+
+Ver AGENTS.md.
 `;
 
 const CONTRIBUTING_OK = `# Cómo contribuir a demo
@@ -98,6 +125,7 @@ test("detect reconoce CHANGES.md como changelog", () => {
 
 test("write crea README y conserva si ya existe", () => {
   const root = project();
+  put(root, "AGENTS.md", "# Agentes\n");
   const from = join(root, "readme-fill.md");
   writeFileSync(from, README_OK);
   const created = JSON.parse(run(["write", "--doc", "readme", "--from", from, "--root", root]));
@@ -130,7 +158,53 @@ test("write no crea CHANGELOG si existe CHANGES.md", () => {
 test("write rechaza placeholders y comentarios HTML", () => {
   const root = project();
   const from = join(root, "bad.md");
-  writeFileSync(from, "# T\n\n## Descripción\n\nTODO\n");
+  writeFileSync(
+    from,
+    `# T
+
+## Requisitos
+
+x
+
+## Arranque
+
+### 1. Entorno de desarrollo
+
+\`\`\`bash
+true
+\`\`\`
+
+### 2. Servicios locales
+
+x
+
+### 3. Variables de entorno
+
+x
+
+### 4. Configuración del proyecto
+
+x
+
+## Lanzar el día
+
+x
+
+## Cuando algo falla
+
+| Código | Qué hacer |
+| --- | --- |
+| x | x |
+
+## Documentación
+
+x
+
+## Desarrollo con agentes
+
+TODO
+`,
+  );
   assert.throws(() => run(["write", "--doc", "readme", "--from", from, "--root", root]), /rechazado/);
 });
 

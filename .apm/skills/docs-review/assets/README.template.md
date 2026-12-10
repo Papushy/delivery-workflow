@@ -1,19 +1,68 @@
 # Nombre del proyecto
 
-<!-- Una frase: qué es y para quién. -->
-
-## Descripción
-
-<!-- Qué problema resuelve y qué incluye. Sin pegar toda la spec. -->
+<!-- Una o dos frases: qué hace el repo, para quién y cómo se lanza (CLI, notebooks, UI). Patrón: github.com/sergiocortessat/job-helper -->
 
 ## Requisitos
 
-<!-- Herramientas y versiones mínimas para desarrollar o ejecutar en local. -->
+<!-- Herramientas y versiones mínimas. Enlaza instalación oficial (uv, Node, Docker…). Indica si hace falta un navegador, API keys o servicios locales. -->
 
-## Uso local
+## Arranque
 
-<!-- Pasos numerados: clonar, instalar dependencias, configurar `.env` si aplica, comando de arranque y de tests. -->
+<!-- Pasos numerados de puesta en marcha. Usa ### 1., ### 2., … como en el README de referencia. -->
 
-## Licencia
+### 1. Entorno de desarrollo
 
-<!-- Una línea con el identificador SPDX y enlace a LICENSE. -->
+```bash
+<!-- Comando de instalación de dependencias del manifiesto (p. ej. uv sync, npm ci). -->
+```
+
+### 2. Servicios locales
+
+```bash
+<!-- Si aplica: docker compose up -d u otro servicio; puerto en localhost y volumen de datos. -->
+```
+
+<!-- Comandos para descargar modelos, migrar BD, etc., si el proyecto lo necesita. -->
+
+### 3. Variables de entorno
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Valor de ejemplo | Para qué |
+| --- | --- | --- |
+| <!-- Nombre | ejemplo | una línea por variable relevante. --> |
+
+<!-- Explica prioridad: .env vs entorno del proceso; que .env no va a git. Avisos en blockquote si hay telemetría o datos personales en la nube. -->
+
+### 4. Configuración del proyecto
+
+```bash
+<!-- cp de plantillas a rutas locales ignoradas por git (config/, data/, etc.). -->
+```
+
+<!-- Pasos manuales (login en un navegador, permisos, CHROME_CDP_URL…). Tabla de variables opcionales del script de arranque si aplica. -->
+
+## Lanzar el día
+
+<!-- Tras el arranque: cómo ejecutar el flujo principal (terminal, notebooks). Enlaza docs/USAGE.md y docs/COMMANDS.md#ejecutar si existen; no copies aquí toda la referencia. -->
+
+## Cuando algo falla
+
+| Código | Qué hacer |
+| --- | --- |
+| <!-- CÓDIGO | acción breve; enlaza docs/USAGE.md#errores para la lista completa. --> |
+
+## Documentación
+
+<!-- Lista con guiones y enlaces relativos; una línea de propósito por documento. -->
+
+- [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md): objetivo, alcance, principios y datos personales.
+- [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md): cómo proponer cambios.
+- [`AGENTS.md`](AGENTS.md): reglas para agentes de IA.
+<!-- Añade CONFIGURATION, USAGE, COMMANDS, ARCHITECTURE, STYLE, etc. según existan o vayan a crearse con otras skills. -->
+
+## Desarrollo con agentes
+
+<!-- AGENTS.md, paquete en apm.yml (p. ej. venturars/delivery-workflow), /delivery-workflow, rama de integración (staging) y docs/COMMANDS.md#calidad. -->

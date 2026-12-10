@@ -23,11 +23,14 @@ La carpeta de esta skill es la que contiene este `SKILL.md`: en opencode, Cursor
 
 Están en `<carpeta de esta skill>/assets/`. Léelas al preparar el contenido para cada `--doc`. La de cada fichero termina en `.template.md` salvo `LICENSE.template`, `NOTICE.template` y `env.example.template`.
 
+Patrón de referencia del equipo Venturars (repo [aTempo](https://github.com/venturars/aTempo)): lee `assets/reference-venturars-atempo.md` antes de redactar. Resumen: `NOTICE` en tres líneas; contribución en `docs/CONTRIBUTING.md` si existe la carpeta `docs/`; `CHANGELOG`, `SECURITY` y `CODE_OF_CONDUCT` en raíz son opcionales; el README enlaza la tabla «Documentación».
+
 #### Ficheros y delegación
 
 | Fichero | Responsable |
 | --- | --- |
-| `README.md`, `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, `CHANGELOG.md` / `CHANGES.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.env.example` | `docs-review` |
+| `README.md`, `LICENSE`, `NOTICE`, `CONTRIBUTING.md` o `docs/CONTRIBUTING.md`, `.env.example` (opcional) | `docs-review` |
+| `CHANGELOG.md` / `CHANGES.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` (opcionales) | `docs-review` si el equipo los pide |
 | `AGENTS.md`, `docs/CONSTITUTION.md`, `CLAUDE.md` | `setup-constitution` |
 | `docs/` de compliance | `setup-compliance` |
 

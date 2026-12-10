@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { run } from "../.apm/skills/docs-review/scripts/docs-review.mjs";
@@ -37,6 +37,35 @@ Node 24.
 Apache-2.0; ver LICENSE.
 `;
 
+const CONTRIBUTING_OK = `# Cómo contribuir a demo
+
+## Contexto
+
+Proyecto demo. Lee [README.md](../README.md).
+
+## Reglas que no se rompen
+
+Trabaja desde una issue.
+
+## Qué cambios se aceptan
+
+Correcciones y mejoras acotadas.
+
+## Flujo de trabajo
+
+1. Issue.
+2. Rama.
+3. Pull request.
+
+## Comprobaciones antes de pedir revisión
+
+\`npm test\`
+
+## Licencia
+
+Ver [LICENSE](../LICENSE).
+`;
+
 test("detect en un proyecto vacío marca ausentes y agents con hint", () => {
   const root = project({ git: true });
   const r = detect(root);
@@ -44,6 +73,19 @@ test("detect en un proyecto vacío marca ausentes y agents con hint", () => {
   assert.equal(r.files.license.state, "ausente");
   assert.equal(r.files.agents.state, "ausente");
   assert.equal(r.files.agents.delegated, "setup-constitution");
+});
+
+test("write crea docs/CONTRIBUTING.md si existe docs/", () => {
+  const root = project();
+  put(root, "README.md", "# R\n");
+  put(root, "LICENSE", "lic\n");
+  mkdirSync(join(root, "docs"));
+  const from = join(root, "contrib.md");
+  writeFileSync(from, CONTRIBUTING_OK);
+  const r = JSON.parse(run(["write", "--doc", "contributing", "--from", from, "--root", root]));
+  assert.equal(r.result, "creado");
+  assert.equal(r.file, "docs/CONTRIBUTING.md");
+  assert.ok(existsSync(join(root, "docs", "CONTRIBUTING.md")));
 });
 
 test("detect reconoce CHANGES.md como changelog", () => {

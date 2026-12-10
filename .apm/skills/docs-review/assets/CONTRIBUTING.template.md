@@ -1,19 +1,27 @@
-# Cómo contribuir
+# Cómo contribuir a {nombre del proyecto}
 
-<!-- Para quién lee esto: personas y agentes que abren cambios en el repositorio. -->
+<!-- Guía desde la issue hasta la pull request. Quien revisa solo lee issue y PR. -->
 
-## Antes de empezar
+## Contexto
 
-<!-- Qué leer primero (README, documentación en docs/, issue del cambio). -->
+<!-- Qué es el repo en una frase. Enlaces relativos a AGENTS.md, docs/CONSTITUTION.md y README.md en la raíz. -->
+
+## Reglas que no se rompen
+
+<!-- Lista corta: issue obligatoria, rama base, commits, qué no tocar sin aprobación. -->
+
+## Qué cambios se aceptan
+
+<!-- Correcciones, mejoras acotadas, docs, tests; qué necesita issue aprobada antes. -->
 
 ## Flujo de trabajo
 
-<!-- Pasos: issue, rama, commits, pull request. Alineado con cómo trabaja el equipo. -->
+<!-- Pasos numerados: issue, spec/plan/tasks, rama, desarrollo, pruebas, PR, revisión. -->
 
-## Cómo probar un cambio
+## Comprobaciones antes de pedir revisión
 
-<!-- Comandos concretos y qué tiene que verse. -->
+<!-- Comandos reales del manifiesto (uv, pnpm, docker compose, etc.). -->
 
 ## Licencia
 
-<!-- Al contribuir, la aportación se publica bajo la licencia del proyecto (ver LICENSE). -->
+<!-- Misma licencia que LICENSE; conservar NOTICE si reutilizan el proyecto (patrón venturars/aTempo). -->

@@ -18,10 +18,15 @@ export const DOCS = {
   readme: { file: "README.md", template: "README.template.md", alternates: ["README"] },
   license: { file: "LICENSE", template: "LICENSE.template", alternates: ["LICENCE"] },
   notice: { file: "NOTICE", template: "NOTICE.template" },
-  contributing: { file: "CONTRIBUTING.md", template: "CONTRIBUTING.template.md" },
-  changelog: { file: "CHANGELOG.md", template: "CHANGELOG.template.md", alternates: ["CHANGES.md"] },
-  security: { file: "SECURITY.md", template: "SECURITY.template.md" },
-  code_of_conduct: { file: "CODE_OF_CONDUCT.md", template: "CODE_OF_CONDUCT.template.md" },
+  contributing: {
+    file: "CONTRIBUTING.md",
+    template: "CONTRIBUTING.template.md",
+    alternates: ["docs/CONTRIBUTING.md"],
+    preferDocsDir: true,
+  },
+  changelog: { file: "CHANGELOG.md", template: "CHANGELOG.template.md", alternates: ["CHANGES.md"], optional: true },
+  security: { file: "SECURITY.md", template: "SECURITY.template.md", optional: true },
+  code_of_conduct: { file: "CODE_OF_CONDUCT.md", template: "CODE_OF_CONDUCT.template.md", optional: true },
   env_example: { file: ".env.example", template: "env.example.template", optional: true },
 };
 
@@ -33,7 +38,8 @@ export const DELEGATED = {
   },
 };
 
-const PLACEHOLDER_RE = /\b(TODO|TBD|FIXME|XXX)\b|\[PROJECT(?:_NAME)?\]|\[NOMBRE[_ ]DEL[_ ]PROYECTO\]/i;
+const PLACEHOLDER_MARKERS = /\b(TODO|TBD|FIXME|XXX)\b/;
+const PLACEHOLDER_BRACKETS = /\[PROJECT(?:_NAME)?\]|\[NOMBRE[_ ]DEL[_ ]PROYECTO\]/i;
 
 export function readIfExists(path) {
   try {
@@ -42,6 +48,20 @@ export function readIfExists(path) {
     if (e.code === "ENOENT") return null;
     throw e;
   }
+}
+
+export function resolveWritePath(root, spec) {
+  if (spec.preferDocsDir) {
+    const docs = join(root, "docs");
+    try {
+      if (lstatSync(docs).isDirectory() && !resolveExisting(root, { file: spec.file, alternates: [] })) {
+        return "docs/CONTRIBUTING.md";
+      }
+    } catch {
+      /* sin docs/ */
+    }
+  }
+  return spec.file;
 }
 
 function resolveExisting(root, { file, alternates = [] }) {
@@ -147,7 +167,9 @@ export function reviewFile(root, rel, text) {
   const visible = stripComments(text);
   if (visible.length === 0) suggestions.push("El fichero está vacío o solo tiene comentarios guía.");
   else if (visible.length < 40) suggestions.push("El contenido es muy breve; revisa si falta detalle.");
-  if (PLACEHOLDER_RE.test(text)) suggestions.push("Quedan marcadores de plantilla (TODO, TBD o placeholders entre corchetes).");
+  if (PLACEHOLDER_MARKERS.test(text) || PLACEHOLDER_BRACKETS.test(text)) {
+    suggestions.push("Quedan marcadores de plantilla (TODO, TBD o placeholders entre corchetes).");
+  }
   suggestions.push(...linkProblems(text, root, rel));
   return suggestions;
 }
@@ -245,14 +267,18 @@ function writeAtomic(root, path, text) {
 
 const withNewline = (text) => (text.endsWith("\n") ? text : `${text}\n`);
 
-export function validateContent({ root, doc, body }) {
+export function validateContent({ root, doc, body, targetFile }) {
   if (!Object.hasOwn(DOCS, doc)) throw new DocsReviewError(`Documento desconocido: ${doc}.`, 2);
-  const { file, template } = DOCS[doc];
+  const spec = DOCS[doc];
+  const file = targetFile ?? spec.file;
+  const { template } = spec;
   const problems = [];
   if (body.includes("<!--")) problems.push("Quita los comentarios HTML de la plantilla antes de escribir.");
   const visible = stripComments(body);
   if (visible.length < 20) problems.push("El contenido es demasiado corto después de quitar comentarios.");
-  if (PLACEHOLDER_RE.test(body)) problems.push("Quedan marcadores de plantilla (TODO, TBD o placeholders entre corchetes).");
+  if (PLACEHOLDER_MARKERS.test(body) || PLACEHOLDER_BRACKETS.test(body)) {
+    problems.push("Quedan marcadores de plantilla (TODO, TBD o placeholders entre corchetes).");
+  }
   const templatePath = join(ASSETS_DIR, template);
   if (existsSync(templatePath) && template.endsWith(".md")) {
     const templateText = readFileSync(templatePath, "utf8");
@@ -271,11 +297,12 @@ export function writeDoc({ root, doc, body }) {
   if (existing !== null) {
     return { doc, file: existing, result: "conservado" };
   }
-  const problems = validateContent({ root, doc, body });
-  if (problems.length) throw new DocsReviewError(`${spec.file} rechazado:\n${problems.map((p) => `- ${p}`).join("\n")}`, 2);
-  const path = join(root, spec.file);
+  const targetFile = resolveWritePath(root, spec);
+  const problems = validateContent({ root, doc, body, targetFile });
+  if (problems.length) throw new DocsReviewError(`${targetFile} rechazado:\n${problems.map((p) => `- ${p}`).join("\n")}`, 2);
+  const path = join(root, targetFile);
   writeAtomic(root, path, withNewline(stripComments(body)));
-  return { doc, file: spec.file, result: "creado" };
+  return { doc, file: targetFile, result: "creado" };
 }
 
 export const USAGE = [

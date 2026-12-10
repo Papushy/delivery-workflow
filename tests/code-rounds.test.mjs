@@ -21,7 +21,8 @@ test("code_tester_entra_solo_en_la_ronda_de_la_ultima_task", () => {
   assert.ok(rounds, "SKILL debe tener el paso 2 de rondas de código");
   assert.match(rounds, /`code-tester` entra solo en la ronda de la última y prueba todas las rondas juntas/);
   const step2 = subStep(rounds, 2);
-  assert.match(step2, /no queda ninguna de `code-developer` sin marcar ni por reintentar, lanza un `code-tester` nuevo/);
+  assert.match(step2, /no queda ninguna de `code-developer` sin marcar, lanza un `code-tester` nuevo/);
+  assert.match(rounds, /Una task que el paso 5 manda reintentar cuenta como sin marcar hasta su reintento/);
   assert.match(step2, /`--section spec,plan` sin `--round`/);
   assert.match(step2, /Si aún queda alguna, la ronda no lleva `code-tester`/);
   // Una ronda sin code-tester cierra con las comprobaciones de code-developer.
@@ -49,10 +50,10 @@ test("rondas_de_codigo_siguen_por_capa", () => {
 test("fallo_de_codigo_vuelve_a_code_developer_de_su_task", () => {
   const rounds = roundsStep();
   const step5 = subStep(rounds, 5);
-  assert.match(step5, /todas las comprobaciones fallidas son de `código`, las rondas siguientes son reintentos sin `concept-developer`: una por cada task que señalan, en el orden del plan, y `code-tester` vuelve a entrar en la última/);
+  assert.match(step5, /Si todas son de `código`, las rondas siguientes son reintentos sin `concept-developer`: una por cada task que señalan, en el orden del plan, y `code-tester` vuelve a entrar en la última/);
   assert.match(step5, /Si alguna es de `spec` o no trae tipo, lanza `concept-developer`/);
   const step1 = subStep(rounds, 1);
-  assert.match(step1, /en un reintento \(paso 5\), la siguiente de las que señalan las comprobaciones fallidas/);
+  assert.match(step1, /en un reintento, con la siguiente de las que señalan las comprobaciones fallidas/);
   assert.match(step1, /`Ronda del plan: R`/);
   assert.match(subStep(rounds, 3), /cada una con su tipo \(`código` o `spec`\) y, las de `código`, con su task/);
 

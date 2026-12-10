@@ -89,7 +89,6 @@
       "extension": "md",
       "providers": true,
       "stripSkills": true,
-      "commandsDir": ".opencode/commands",
       "patterns": {
         "heavy": [
           "/(.*/)?claude-[^/]*opus[^/]*$",

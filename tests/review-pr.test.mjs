@@ -512,7 +512,7 @@ test("Escenario 6: en simple mode una pull request con solo advertencias no tien
 
 test("el paquete trae la skill sin la plantilla de la GitHub Action", () => {
   const text = readFileSync(join(skill, "SKILL.md"), "utf8");
-  assert.match(text, /^---\nname: review-pr\n/);
+  assert.match(text, /^---\r?\nname: review-pr\r?\n/);
   assert.ok(!existsSync(join(skill, "assets/review.yml")));
   for (const expected of ["/review-pr", "punto por punto", "persona junior", "Mode: team", "Mode: simple", "delivery-workflow"]) {
     assert.ok(text.includes(expected), expected);

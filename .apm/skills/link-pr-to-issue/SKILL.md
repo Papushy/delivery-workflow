@@ -1,6 +1,6 @@
 ---
 name: link-pr-to-issue
-description: "Deja Closes #N en el cuerpo de la pull request y la enlaza con la issue en Development. Úsala desde el orquestador delivery-workflow después de la skill manage-pr."
+description: "Deja `Closes #N` en la PR y la enlaza con la issue en Development. La usa el orquestador después de `manage-pr`."
 ---
 
 ### Herramienta: LINK_PR_TO_ISSUE

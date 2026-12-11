@@ -1,6 +1,6 @@
 ---
 name: report-feedback
-description: "Lee trazas de Langfuse local, genera un borrador de feedback enmascarado (sin transcripción completa), busca issues abiertas parecidas con etiqueta feedback en venturars/delivery-workflow y abre issues/new en el navegador. Úsala cuando la persona quiera reportar un fallo o mejora del paquete con evidencia del ciclo; exige Langfuse local arriba."
+description: "Genera un borrador de feedback enmascarado desde las trazas de Langfuse local y abre `issues/new` del paquete con issues parecidas. Úsala para reportar fallos o mejoras con evidencia; exige Langfuse arriba."
 ---
 
 ### Herramienta: REPORT_FEEDBACK

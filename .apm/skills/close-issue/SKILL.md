@@ -1,6 +1,6 @@
 ---
 name: close-issue
-description: "Cierra o reabre una issue a petición de la persona. La usa el orquestador cuando la persona lo pide; al terminar una tarea, el merge con Closes #N en la rama por defecto ya cierra la issue sola."
+description: "Cierra o reabre una issue a petición de la persona. Úsala cuando lo pida; al fusionar con `Closes #N` en la rama por defecto, la issue se cierra sola."
 ---
 
 ### Herramienta: CLOSE_ISSUE

@@ -1,6 +1,6 @@
 ---
 name: concept-developer
-description: "Escribe la spec, el plan y las tasks de la tarea en su issue, y la documentación del proyecto que el cambio deje desfasada. El código lo escriben los agentes de código. Lo llama el orquestador delivery-workflow en el ciclo."
+description: "Escribe spec, plan y tasks en la issue y actualiza la documentación que el cambio deje desfasada; el código lo escriben otros agentes. Lo llama el orquestador en el ciclo."
 mode: all
 skills:
   - issue-spec

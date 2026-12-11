@@ -1,6 +1,6 @@
 ---
 name: assign-reviewers
-description: "Verifica los logins ya resueltos, pide su revisión en la pull request y la saca de draft. La ejecuta el orquestador delivery-workflow al pedir revisión."
+description: "Verifica los logins resueltos, pide revisión en la PR y la saca de draft. La ejecuta el orquestador al pedir revisión."
 ---
 
 ### ASSIGN_REVIEWERS

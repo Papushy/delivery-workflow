@@ -1,6 +1,6 @@
 ---
 name: manage-issue
-description: "Crea la issue en el forge del proyecto con la plantilla de su tipo, la etiqueta del tipo y asignada a la cuenta del token. Úsala para dejar la tarea escrita."
+description: "Crea la issue en el forge con la plantilla y la etiqueta de su tipo. Úsala para dejar la tarea escrita."
 ---
 
 ### Herramienta: MANAGE_ISSUE

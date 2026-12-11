@@ -158,7 +158,7 @@ Tras instalar, estos pasos mejoran el resultado.
 
 En opencode 2.x, reinicia opencode después de `/setup-docs-rag` o `/setup-context7` para que cargue el MCP.
 
-**Opcional:** `/setup-langfuse --tool <herramienta>` muestra en local las trazas del ciclo, una por sesión del orquestador, y necesita Docker; desde esas trazas, `/report-feedback` abre un borrador de issue de feedback. Ver [docs/LANGFUSE.md](docs/LANGFUSE.md).
+**Opcional:** `/setup-langfuse --tool <herramienta>` muestra en local las trazas del ciclo, una por sesión del orquestador, y necesita Docker; con Claude Code, si el hook no trae usage, el adaptador suma tokens desde la transcripción JSONL del hook (`transcript_path` / `agent_transcript_path`) en el orquestador y en subagentes en segundo plano. Desde esas trazas, `/report-feedback` abre un borrador de issue de feedback. Ver [docs/LANGFUSE.md](docs/LANGFUSE.md).
 
 Los avisos de PR en Discord solo funcionan en GitHub y están apagados por defecto. `/setup-discord-notifications` los activa y necesita un token con permiso de administración sobre el repositorio. Ver [docs/DISCORD-PR-NOTIFICATIONS.md](docs/DISCORD-PR-NOTIFICATIONS.md).
 

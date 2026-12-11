@@ -1129,7 +1129,9 @@ check "el worktree tiene las skills de la copia principal" test -f "${wt}/.claud
 check "el worktree tiene los agentes de la copia principal" test -f "${wt}/.claude/agents/demo.agent.md"
 check "el worktree no copia los worktrees de la herramienta" test ! -e "${wt}/.claude/worktrees"
 check "el worktree no copia repositorios anidados" test ! -e "${wt}/apm_modules"
-check "el worktree enlaza el .env" test "$(cat "${wt}/.env")" = 'FORGE_TOKEN=lote'
+check "el worktree no conserva una copia del .env" bash -c "test ! -e '${wt}/.env' || test -L '${wt}/.env'"
+echo 'FORGE_TOKEN=lote-actualizado' >.env
+check "el worktree lee el .env actualizado" bash -c "cd '${wt}' && source '${skills}/check-status/scripts/gh.sh' && load_github_token && test \"\$GH_TOKEN\" = lote-actualizado"
 check "el worktree queda sin cambios" test -z "$(git -C "$wt" status --porcelain)"
 check "manage-branch --worktree dice el comando de las dependencias" bash -c "'$branch_sh' 13 fix lote-dos --worktree | grep -qx 'Dependencias: npm ci'"
 check "manage-branch --worktree con la rama ya en un worktree sale con 0" bash -c "'$branch_sh' 12 feat lote-uno --worktree | grep -qx \"Worktree: \$(cd '$wt' && pwd -P)\""

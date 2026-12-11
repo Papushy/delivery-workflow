@@ -724,13 +724,10 @@ export function planChoices({ profiles, tool, detection, saved: stored, manual =
   return { choices, source, notes, awaiting, efforts, skills };
 }
 
-// El modelo de las skills que orquestan (hoy, delivery-workflow), solo en la herramienta que lo acepta en la skill.
-// Un subagente sin modelo hereda el de la sesión, y la skill cambia el de la sesión: si algún agente hereda,
-// la skill no lleva modelo, para que ese agente no acabe con el modelo rápido del orquestador.
-// La persona lo ve en la tabla con los agentes y decide: `--set delivery-workflow=modelo|inherit` cambia la
-// propuesta y se guarda, así que `apply` sin argumentos (tras `apm install`) repite lo que eligió.
-// Donde la herramienta no acepta modelo en la skill, la propuesta sale igual (`where: "chat"`) para que la persona
-// lo elija en el chat; el script no escribe nada.
+// El modelo propuesto para el orquestador (la skill delivery-workflow). La persona lo ve en la tabla y decide con
+// `--set delivery-workflow=modelo|inherit`; lo que elige se guarda. Claude Code lo escribe en la skill
+// (`where: "skill"`); las demás herramientas lo dejan como recomendación para el chat (`where: "chat"`).
+// En la skill, si algún agente hereda, no se escribe: ese agente heredaría el modelo rápido del orquestador.
 export function planSkills({ profiles, tool, choices, pool, saved = {}, overrides = {} }) {
   const where = profiles.tools[tool]?.skillsDir ? "skill" : "chat";
   const everyAgent = Object.values(choices).every((m) => m !== null);

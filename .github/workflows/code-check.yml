@@ -34,9 +34,18 @@ jobs:
       - run: node --test tests/*.mjs tests/discord-pr-notifications/*.test.mjs
       - run: bash tests/scripts.test.sh
 
+  # Prueba Git Bash y rutas con espacios en el runner de Windows.
+  windows-worktree:
+    if: github.event.pull_request.draft == false
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - shell: bash
+        run: bash tests/windows-worktree-smoke.test.sh
+
   # El resumen del resultado: falla si algún job falló o se canceló.
   ci:
-    needs: [tests]
+    needs: [tests, windows-worktree]
     if: always()
     runs-on: ubuntu-latest
     steps:

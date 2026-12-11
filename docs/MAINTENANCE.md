@@ -16,6 +16,8 @@ bash tests/apm-audit.test.sh
 
 Los tests de Python cubren el paquete `docs_rag` de `/setup-docs-rag` sin red, Qdrant ni modelos; necesitan [uv](https://docs.astral.sh/uv/). `bash tests/apm-audit.test.sh` crea una copia temporal del paquete, excluye el estado local y los artefactos generados, regenera allí los artefactos APM y ejecuta `apm audit --ci`. Al terminar, elimina la copia temporal y deja intacto el checkout.
 
+La comprobación «Code: check» de cada pull request a `staging` ejecuta estos cinco comandos ([`code-check.yml`](../.github/workflows/code-check.yml)). Instala `uv` con una acción anclada por SHA y `apm` en la versión de `APM_VERSION`, la que se probó en local. Al subir la versión de `apm` que usas, cámbiala también ahí.
+
 El aviso de PR de este repositorio y su acción compuesta se describen en [DISCORD-PR-NOTIFICATIONS.md](DISCORD-PR-NOTIFICATIONS.md). APM no instala workflows de GitHub en los proyectos.
 
 La skill `setup-discord-notifications` lleva en `assets/discord-pr-notifications/` una copia de la acción de `.github/actions/discord-pr-notifications/`. Las dos deben ser idénticas: al cambiar una, copia el cambio a la otra.

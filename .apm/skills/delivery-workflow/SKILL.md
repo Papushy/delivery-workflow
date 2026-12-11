@@ -1,6 +1,6 @@
 ---
 name: delivery-workflow
-description: "Orquestador del ciclo de entrega: reconoce el momento y llama a la skill o agente que toca. Un cambio de hasta tres ficheros va por el ciclo lite y crear las issues de un plan prepara su worktree. Úsala al pensar, crear o continuar una tarea, guardar un trozo o pedir o revisar una PR."
+description: "Orquestador del ciclo: reconoce el momento y llama a quien toca. Un cambio de hasta tres ficheros va por el ciclo lite y crear las issues de un plan prepara su worktree. Úsala al pensar, crear o continuar una tarea, guardar un trozo, pedir o revisar PRs, aplicar sus cambios pedidos u otra pasada."
 ---
 
 # Skill: Delivery workflow

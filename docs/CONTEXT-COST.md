@@ -2,7 +2,7 @@
 
 Cada sesión y cada subagente arrancan con el mismo prefijo: instrucciones del sistema, esquemas de herramientas, instrucciones de los MCP y la lista de skills y agentes con sus descripciones. Ese prefijo se relee en cada llamada. El paquete ya mantiene cortas las descripciones de sus skills y agentes; lo que suele pesar más son los conectores y plugins que cada persona tiene activos.
 
-El ciclo solo necesita el forge: `git` y `gh` en GitHub o `curl` en GitLab, sin MCP. Si se activan los canales de documentación, añade Context7, el RAG local o `eur-lex` ([comparación de canales](DEPENDENCY-DOCS.md#canales-de-documentación), [Context7](CONTEXT7.md), [RAG local](RAG-LOCAL.md)). Figma, Gamma, Slack, Drive, Docs, Socket y conectores parecidos no intervienen en el ciclo.
+El ciclo solo necesita el forge: `git` y `gh` en GitHub o `curl` en GitLab, sin MCP. Si se activan los canales de documentación, añade Context7 o el RAG local ([comparación de canales](DEPENDENCY-DOCS.md#canales-de-documentación), [Context7](CONTEXT7.md), [RAG local](RAG-LOCAL.md)). El MCP `eur-lex` viene con el paquete: `apm install` lo instala de serie para las consultas legales; si el proyecto no las genera, se puede desactivar. Figma, Gamma, Slack, Drive, Docs, Socket y conectores parecidos no intervienen en el ciclo.
 
 Este paquete no toca la configuración personal de MCP ni de plugins de nadie. Cada persona decide qué desactiva en su equipo. Antes de cambiar algo, identifica si la entrada viene del proyecto (compartida) o de tu usuario (la usas en todos tus proyectos).
 
@@ -39,7 +39,7 @@ Las cuatro herramientas soportadas guardan la configuración en sitios distintos
 
 - El proyecto lee `.cursor/mcp.json` y el usuario `~/.cursor/mcp.json`. Cada servidor es una entrada bajo `mcpServers`.
 - En **Customize** puedes activar o desactivar servidores con el conmutador; los desactivados no cargan ni aparecen en el chat. Para quitar uno, elimina su entrada del `mcp.json` correspondiente.
-- La interfaz de terminal también lee `[mcp_servers]` de su `config.toml`; si usas esa vía, desactiva o elimina allí la entrada.
+- La interfaz de terminal lee la misma configuración que el editor: para desconectar un servidor sin borrarlo, ejecuta `agent mcp disable <identificador>`; también vale eliminar su entrada del mismo `mcp.json` del punto anterior.
 
 ### Codex
 

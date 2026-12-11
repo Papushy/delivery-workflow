@@ -186,7 +186,7 @@ test("cierre_fallo_de_codigo_sigue_con_task", () => {
 const REPORT_AGENTS = ["code-developer", "code-tester", "concept-developer", "concept-tester"];
 const formatting = (agent) => {
   const text = readFileSync(join(AGENTS, `${agent}.agent.md`), "utf8");
-  return text.split("4. **Formateo:**")[1].split("\n\n## ")[0];
+  return text.split(/\d+\. \*\*Formateo:\*\*/)[1].split("\n\n## ")[0];
 };
 
 test("agentes_del_ciclo_devuelven_cinco_lineas_y_reporte", () => {
@@ -229,6 +229,15 @@ test("orquestador_no_repite_suite", () => {
 
   assert.match(skill, /El orquestador informa de las comprobaciones del `code-tester`; no vuelve a ejecutar la suite, tests ni linters después del commit final/);
   assert.doesNotMatch(`${skill}\n${flows}`, /\b(?:node --test|pnpm (?:run )?test|npm (?:run )?test|pytest|ruff (?:check|format)|lint-imports)\b/i);
+});
+
+test("code_developer_avisa_una_vez_si_falta_documentacion_de_dependencias", () => {
+  const codeDev = readFileSync(join(AGENTS, "code-developer.agent.md"), "utf8");
+  assert.match(codeDev, /setup-context7\/scripts\/setup-context7\.mjs" detect/);
+  assert.match(codeDev, /tools\[\]\.docsRefresh/);
+  assert.match(codeDev, /Si hay `pending`, añade un único aviso al cierre/);
+  assert.match(codeDev, /No llames a `apply`, no cambies la regla y no reindexes/);
+  assert.match(codeDev, /Un canal `unavailable` no demuestra que una dependencia sea nueva/);
 });
 
 test("reduccion_de_tokens_prioridades_1_a_5_1", () => {

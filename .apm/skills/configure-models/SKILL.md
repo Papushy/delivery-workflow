@@ -1,6 +1,6 @@
 ---
 name: configure-models
-description: "Elige el modelo de IA de cada agente del paquete según la suscripción de la persona y lo escribe en los archivos de los agentes. Úsala tras apm install o apm update, o cuando la persona quiera cambiar el modelo de un agente."
+description: "Elige el modelo de cada agente según la suscripción y lo escribe en sus ficheros. Úsala tras `apm install` o `apm update`, o al cambiar el modelo de un agente."
 ---
 
 ### Herramienta: CONFIGURE_MODELS

@@ -1,6 +1,6 @@
 ---
 name: check-status
-description: "Resume la rama actual, la rama base, el modo de trabajo, si el .env tiene el token del forge, la cuenta del token, Node 24+ y OpenCode 2.4.3+ si hay CLI, el remoto y los cambios sin commit. Úsala antes de elegir el momento."
+description: "Resume rama, modo, token del forge, requisitos y cambios sin commit antes de elegir el momento. Úsala al empezar una tarea o cuando el flujo necesite comprobar el estado."
 ---
 
 ### Herramienta: CHECK_STATUS

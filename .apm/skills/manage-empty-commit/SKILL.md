@@ -1,6 +1,6 @@
 ---
 name: manage-empty-commit
-description: "Crea el commit vacío de apertura `chore: open #N` en la rama de trabajo, o en staging en simple mode. Úsala al empezar; para guardar ficheros, usa commit-changes."
+description: "Crea el commit vacío `chore: open #N` en la rama de trabajo, o en `staging` en simple mode. Úsala al empezar; para ficheros, `commit-changes`."
 ---
 
 ### Herramienta: MANAGE_EMPTY_COMMIT

@@ -1,6 +1,6 @@
 ---
 name: setup-simple-mode
-description: "Activa o quita el simple mode del proyecto: deja .delivery-workflow.yml con mode: simple en staging y lo sube a origin, o lo borra para volver al team mode. Puede crear staging desde la rama por defecto. Úsala una vez, antes de la primera tarea, si la persona trabaja sola."
+description: "Activa o quita el simple mode con `.delivery-workflow.yml` en `staging`. Úsala una vez, antes de la primera tarea, si la persona trabaja sola."
 ---
 
 ### Herramienta: SETUP_SIMPLE_MODE

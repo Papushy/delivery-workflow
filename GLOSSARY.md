@@ -5,7 +5,7 @@ El paquete lleva una tarea desde que se piensa hasta que se pide su revisión: l
 ## Momentos
 
 **Momento**:
-Cada punto del trabajo en el que el orquestador interviene. Hay ocho: pensar la tarea, dejarla escrita, continuar una issue, guardar un trozo, que la revisen, revisar una pull request, cambios pedidos y otra pasada.
+Cada punto del trabajo en el que el orquestador interviene. Hay nueve: pensar la tarea, dejarla escrita, lote, continuar una issue, guardar un trozo, que la revisen, revisar una pull request, cambios pedidos y otra pasada.
 _Evitar_: paso, fase, etapa
 
 **Pensar la tarea**:
@@ -18,8 +18,12 @@ Momento en que la tarea queda como issue. Arranca todo lo demás sin esperar: la
 Momento en que la persona dice «continúa #N» en un chat nuevo. El orquestador lee el estado de la issue (Estado, casillas y último comentario de ronda o de cierre) y sigue desde la primera task sin marcar.
 _Evitar_: reanudar (en el chat), resume
 
+**Lote**:
+Momento en que el orquestador crea de una vez las issues de un plan y prepara en un worktree, con su rama y su pull request en draft, cada una que no depende de otra sin fusionar. Cada issue sigue en el chat de su worktree con «continúa #N». Solo en team mode.
+_Evitar_: batch, épica
+
 **Sesión**:
-Un chat del orquestador. Lleva una sola issue: la siguiente va en otro chat. Langfuse agrupa en una traza todo lo que pasa en una sesión.
+Un chat del orquestador. Lleva una sola issue: la siguiente va en otro chat. El chat de un lote crea varias issues, pero no ejecuta ningún ciclo. Langfuse agrupa en una traza todo lo que pasa en una sesión.
 _Evitar_: conversación (para el chat del orquestador)
 
 **Guardar un trozo**:
@@ -123,11 +127,11 @@ La sucesión de rondas y cierres que convierte la spec en código comprobado. Lo
 _Evitar_: bucle, pipeline
 
 **Ciclo lite**:
-El ciclo de un `chore` o `docs` que toca como mucho dos ficheros: una spec corta que escribe el orquestador, una ronda y un test, sin cierre del bloque. Si falla o el cambio crece, pasa al ciclo completo.
+El ciclo de una tarea de cualquier tipo que toca como mucho tres ficheros nombrados en la issue, sin datos personales, dependencias nuevas ni decisiones de arquitectura: una spec corta que escribe el orquestador, una ronda y un test. Solo hace el cierre del bloque si `code-tester` anota documentación desfasada. Si falla o el cambio crece, pasa al ciclo completo.
 _Evitar_: ciclo rápido, modo ligero
 
 **Ronda**:
-Una vuelta del ciclo: una task de código y sus tests. Hay nueve como máximo.
+Una vuelta del ciclo: una task de código. `code-tester` entra en la ronda de la última y prueba todas juntas. Hay nueve como máximo.
 _Evitar_: iteración, intento
 
 **Pasada**:
@@ -169,6 +173,10 @@ _Evitar_: rama principal
 **Rama de trabajo**:
 La rama `número-tipo-descripcion` de una issue.
 _Evitar_: feature branch
+
+**Worktree**:
+Otra carpeta de trabajo del mismo repositorio, con su propia rama. El lote crea una por issue, por defecto `../<repositorio>-<N>`, con los agentes y las skills de la copia principal.
+_Evitar_: clon, copia
 
 **Commit vacío**:
 El primer commit de una tarea, `chore: open #N`, que permite abrir la pull request antes de tener cambios.

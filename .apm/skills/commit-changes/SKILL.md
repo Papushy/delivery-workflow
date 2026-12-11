@@ -1,6 +1,6 @@
 ---
 name: commit-changes
-description: "Hace un commit solo con los ficheros nombrados de un trozo, con un conventional commit en inglés. Úsala para guardar un trozo; el commit vacío lo hace manage-empty-commit."
+description: "Hace un commit solo con los ficheros nombrados, en conventional commit inglés. Úsala para guardar un trozo; el commit vacío lo hace `manage-empty-commit`."
 ---
 
 ### Herramienta: COMMIT_CHANGES

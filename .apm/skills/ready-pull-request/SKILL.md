@@ -1,6 +1,6 @@
 ---
 name: ready-pull-request
-description: "Saca de draft una pull request que ya existe, sin pedir revisión. La usa el orquestador cuando hay que dejarla lista; para volver a draft, usa manage-draft."
+description: "Saca de draft una PR que ya existe, sin pedir revisión. La usa el orquestador al dejarla lista; para volver a draft, `manage-draft`."
 ---
 
 ### Herramienta: READY_PULL_REQUEST

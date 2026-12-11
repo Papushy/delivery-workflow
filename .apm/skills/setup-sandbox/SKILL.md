@@ -9,7 +9,7 @@ description: "Activa el sandbox preestablecido en la copia: muestra el diff, apl
 - **Quién ejecuta cada orden**: lanzas tú `detect` y `apply`. Si `apply` no puede escribir, reintenta fuera del sandbox con aprobación y, si tampoco puede, la persona lo lanza a mano (ver el flujo).
 - **Comando**: `node "<carpeta de esta skill>/scripts/setup-sandbox.mjs" ORDEN [OPCIONES]`, desde la raíz del repositorio.
 
-La carpeta de esta skill es la que contiene este `SKILL.md`: en opencode, Cursor y Codex, `.agents/skills/setup-sandbox`; en Claude Code, `${CLAUDE_SKILL_DIR}`. Un dominio extra, un socket Unix, pasar `origin` a HTTPS o un permiso `shell` que bloquea un comando es `/expand-sandbox`.
+La carpeta de esta skill es la que contiene este `SKILL.md`. Rutas por herramienta: `delivery-workflow/references/tool-paths.md`. Un dominio extra, un socket Unix, pasar `origin` a HTTPS o un permiso `shell` que bloquea un comando es `/expand-sandbox`.
 
 #### Especificación de Argumentos
 

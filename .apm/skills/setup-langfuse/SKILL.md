@@ -14,7 +14,7 @@ description: "Activa el monitoreo local con Langfuse (Docker en localhost, telem
   Sin lanzar esta skill, el paquete no cambia de comportamiento. Activar el monitoreo implica Docker. La matriz de capacidades por herramienta está en `assets/telemetry-capability-matrix.json`.
 - **Comando de Terminal**: `node "<carpeta de esta skill>/scripts/setup-langfuse.mjs" ORDEN --tool HERRAMIENTA [OPCIONES]`, desde la raíz del repositorio.
 
-La carpeta de esta skill es la que contiene este `SKILL.md`: en opencode, Cursor y Codex, `.agents/skills/setup-langfuse`; en Claude Code, `${CLAUDE_SKILL_DIR}`. Requiere Node 24+ y Docker para `apply` (salvo pruebas con `--skip-docker`).
+La carpeta de esta skill es la que contiene este `SKILL.md`. Rutas por herramienta: `delivery-workflow/references/tool-paths.md`. Requiere Node 24+ y Docker para `apply` (salvo pruebas con `--skip-docker`).
 
 #### Especificación de Argumentos
 

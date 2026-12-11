@@ -5,10 +5,10 @@ description: "Elige el modelo de cada agente según la suscripción y lo escribe
 
 ### Herramienta: CONFIGURE_MODELS
 
-- **Descripción**: Úsala para elegir, con la persona, el modelo de cada agente (`concept-developer`, `code-developer`, …). Sin esta configuración los agentes usan el modelo del chat y nada falla. Funciona con opencode, Cursor, Claude Code y Codex. En opencode, además, quita el campo `skills:` de los agentes del paquete.
+- **Descripción**: Úsala para elegir, con la persona, el modelo de cada agente (`concept-developer`, `code-developer`, …). Sin esta configuración los agentes usan el modelo del chat y nada falla. Funciona en la herramienta donde instalaste el paquete con APM. En opencode, además, quita el campo `skills:` de los agentes del paquete.
 - **Comando de Terminal**: `node "<carpeta de esta skill>/scripts/configure-models.mjs" ORDEN [OPCIONES]`, desde la raíz del repositorio git.
 
-La carpeta de esta skill es la que contiene este `SKILL.md`: en opencode, Cursor y Codex, `.agents/skills/configure-models`; en Claude Code, `${CLAUDE_SKILL_DIR}`.
+La carpeta de esta skill es la que contiene este `SKILL.md`. Rutas por herramienta: `delivery-workflow/references/tool-paths.md`.
 
 #### Especificación de Argumentos
 

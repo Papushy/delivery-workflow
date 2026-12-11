@@ -11,10 +11,10 @@ description: "Configura el RAG local de documentación: indexa las versiones fij
   - La indexa en un Qdrant local con `nomic-embed-text` (Ollama).
   - Instala el MCP `docs-rag` en `.docs-rag/` y lo registra en la config del proyecto de cada herramienta.
 
-  La receta está en `docs/research/rag-documentacion-python-3.15.pdf` del repositorio de delivery-workflow. Funciona con opencode, Cursor, Claude Code y Codex.
+  La receta está en `docs/research/rag-documentacion-python-3.15.pdf` del repositorio de delivery-workflow. Funciona en la herramienta donde instalaste el paquete con APM.
 - **Comando de Terminal**: `node "<carpeta de esta skill>/scripts/setup-docs-rag.mjs" ORDEN [OPCIONES]`, desde la raíz del repositorio.
 
-La carpeta de esta skill es la que contiene este `SKILL.md`: en opencode, Cursor y Codex, `.agents/skills/setup-docs-rag`; en Claude Code, `${CLAUDE_SKILL_DIR}`.
+La carpeta de esta skill es la que contiene este `SKILL.md`. Rutas por herramienta: `delivery-workflow/references/tool-paths.md`.
 
 #### Todo vive en el proyecto
 

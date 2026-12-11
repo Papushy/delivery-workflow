@@ -15,7 +15,7 @@ description: "Genera un borrador de feedback enmascarado desde las trazas de Lan
   Sin Langfuse arriba, el script falla con mensaje claro y no inventa el borrador. No crea la issue por API con el token del consumidor.
 - **Comando de Terminal**: `node "<carpeta de esta skill>/scripts/report-feedback.mjs" ORDEN [OPCIONES]`, desde la raíz del repositorio.
 
-La carpeta de esta skill es la que contiene este `SKILL.md`: en opencode, Cursor y Codex, `.agents/skills/report-feedback`; en Claude Code, `${CLAUDE_SKILL_DIR}`. Requiere Node 24+, Langfuse local (`setup-langfuse apply`) y `gh` para la búsqueda de issues parecidas.
+La carpeta de esta skill es la que contiene este `SKILL.md`. Rutas por herramienta: `delivery-workflow/references/tool-paths.md`. Requiere Node 24+, Langfuse local (`setup-langfuse apply`) y `gh` para la búsqueda de issues parecidas.
 
 #### Especificación de Argumentos
 

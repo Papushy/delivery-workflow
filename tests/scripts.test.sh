@@ -304,20 +304,22 @@ cat >"${work}/fake-opencode/opencode" <<'OPENCODE'
 exit 1
 OPENCODE
 chmod +x "${work}/fake-opencode/opencode"
-status=$(PATH="${work}/fake-opencode:${PATH}" FAKE_OPENCODE_VERSION=2.4.3 "${skills}/check-status/scripts/check-status.sh")
+status=$(GIT_WORKFLOW_TOOL=opencode PATH="${work}/fake-opencode:${PATH}" FAKE_OPENCODE_VERSION=2.4.3 "${skills}/check-status/scripts/check-status.sh")
 check "check-status acepta OpenCode 2.4.3" grep -qx "OpenCode: 2.4.3" <<<"$status"
-status=$(PATH="${work}/fake-opencode:${PATH}" FAKE_OPENCODE_VERSION=2.5.0 "${skills}/check-status/scripts/check-status.sh")
+status=$(GIT_WORKFLOW_TOOL=opencode PATH="${work}/fake-opencode:${PATH}" FAKE_OPENCODE_VERSION=2.5.0 "${skills}/check-status/scripts/check-status.sh")
 check "check-status acepta OpenCode 2.5.0" grep -qx "OpenCode: 2.5.0" <<<"$status"
-status=$(PATH="${work}/fake-opencode:${PATH}" FAKE_OPENCODE_VERSION=2.4.2 "${skills}/check-status/scripts/check-status.sh")
+status=$(GIT_WORKFLOW_TOOL=opencode PATH="${work}/fake-opencode:${PATH}" FAKE_OPENCODE_VERSION=2.4.2 "${skills}/check-status/scripts/check-status.sh")
 check "check-status pide OpenCode 2.4.3 con una versión anterior" grep -qx "OpenCode: 2.4.2. Hace falta OpenCode 2.4.3 o superior." <<<"$status"
-status=$(PATH="${work}/fake-opencode:${PATH}" FAKE_OPENCODE_VERSION=2.4.10 "${skills}/check-status/scripts/check-status.sh")
+status=$(GIT_WORKFLOW_TOOL=opencode PATH="${work}/fake-opencode:${PATH}" FAKE_OPENCODE_VERSION=2.4.10 "${skills}/check-status/scripts/check-status.sh")
 check "check-status acepta OpenCode 2.4.10" grep -qx "OpenCode: 2.4.10" <<<"$status"
-status=$(PATH="${work}/fake-opencode:${PATH}" FAKE_OPENCODE_VERSION=3.0.0 "${skills}/check-status/scripts/check-status.sh")
+status=$(GIT_WORKFLOW_TOOL=opencode PATH="${work}/fake-opencode:${PATH}" FAKE_OPENCODE_VERSION=3.0.0 "${skills}/check-status/scripts/check-status.sh")
 check "check-status acepta OpenCode 3.0.0" grep -qx "OpenCode: 3.0.0" <<<"$status"
-status=$(PATH="${work}/fake-opencode:${PATH}" FAKE_OPENCODE_VERSION=1.99.99 "${skills}/check-status/scripts/check-status.sh")
+status=$(GIT_WORKFLOW_TOOL=opencode PATH="${work}/fake-opencode:${PATH}" FAKE_OPENCODE_VERSION=1.99.99 "${skills}/check-status/scripts/check-status.sh")
 check "check-status pide OpenCode 2.4.3 con 1.99.99" grep -qx "OpenCode: 1.99.99. Hace falta OpenCode 2.4.3 o superior." <<<"$status"
-status=$(PATH="${work}/fake-opencode:${PATH}" FAKE_OPENCODE_VERSION=unknown "${skills}/check-status/scripts/check-status.sh")
+status=$(GIT_WORKFLOW_TOOL=opencode PATH="${work}/fake-opencode:${PATH}" FAKE_OPENCODE_VERSION=unknown "${skills}/check-status/scripts/check-status.sh")
 check "check-status pide OpenCode 2.4.3 si no lee la versión" grep -qx "OpenCode: no se pudo leer la versión. Hace falta OpenCode 2.4.3 o superior." <<<"$status"
+status=$(GIT_WORKFLOW_TOOL=cursor PATH="${work}/fake-opencode:${PATH}" FAKE_OPENCODE_VERSION=2.4.3 "${skills}/check-status/scripts/check-status.sh")
+check "check-status con Cursor activo no escribe OpenCode aunque esté en PATH" bash -c '! grep -q "^OpenCode:" <<< "$1"' _ "$status"
 mkdir -p "${work}/fake-opencode-fail"
 cat >"${work}/fake-opencode-fail/opencode" <<'OPENCODE'
 #!/usr/bin/env bash
@@ -325,7 +327,7 @@ cat >"${work}/fake-opencode-fail/opencode" <<'OPENCODE'
 exit 1
 OPENCODE
 chmod +x "${work}/fake-opencode-fail/opencode"
-status=$(PATH="${work}/fake-opencode-fail:${PATH}" "${skills}/check-status/scripts/check-status.sh")
+status=$(GIT_WORKFLOW_TOOL=opencode PATH="${work}/fake-opencode-fail:${PATH}" "${skills}/check-status/scripts/check-status.sh")
 check "check-status no confía en OpenCode si --version falla" grep -qx "OpenCode: no se pudo leer la versión. Hace falta OpenCode 2.4.3 o superior." <<<"$status"
 # Un PATH solo con lo que el script necesita: así no depende de dónde esté instalado node.
 mkdir -p "${work}/no-node"
@@ -337,6 +339,7 @@ check "check-status sin Node lo dice" grep -qx "Node: no instalado. Hace falta N
 check "check-status sin OpenCode no escribe la línea" bash -c '! grep -q "^OpenCode:" <<< "$1"' _ "$status"
 check "check-status sin Node dice que no comprueba la pull request" grep -qx "Pull request: no se pudo comprobar (falta Node)" <<<"$status"
 check "check-status sin Node llega al final" grep -q "^Sin seguimiento:" <<<"$status"
+export GIT_WORKFLOW_TOOL=cursor
 status=$("${skills}/check-status/scripts/check-status.sh")
 
 # check-status: la línea de modelos nunca para el script y pasa por sus tres estados.

@@ -9,7 +9,7 @@ description: "Diagnostica un fallo del sandbox y, con confirmación, fusiona el 
 - **Quién ejecuta cada orden**: tú lanzas `detect` y, con la confirmación de la persona, `apply`. `allow` es alias de `apply` y `diagnose` de `detect`. **Nunca escribas a mano** los ficheros de sandbox: si `apply` no puede escribir, sigue el flujo de los pasos 6 y 7.
 - **Comando de Terminal**: `node "<carpeta de esta skill>/scripts/expand-sandbox.mjs" ORDEN [OPCIONES]`, desde la raíz del repositorio.
 
-La carpeta de esta skill es la que contiene este `SKILL.md`: en opencode, Cursor y Codex, `.agents/skills/expand-sandbox`; en Claude Code, `${CLAUDE_SKILL_DIR}`. El script reutiliza `setup-sandbox.mjs`. opencode no tiene sandbox de dominios ni de sockets: si un comando `shell` falla por una regla de permiso, `detect` lo dice y no escribe nada para opencode.
+La carpeta de esta skill es la que contiene este `SKILL.md`. Rutas por herramienta: `delivery-workflow/references/tool-paths.md`. El script reutiliza `setup-sandbox.mjs`. opencode no tiene sandbox de dominios ni de sockets: si un comando `shell` falla por una regla de permiso, `detect` lo dice y no escribe nada para opencode.
 
 #### Especificación de Argumentos
 

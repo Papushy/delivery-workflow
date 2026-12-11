@@ -8,7 +8,7 @@ description: "Comprueba la documentación de raíz del repositorio y crea desde 
 - **Descripción**: Úsala para dejar al día la documentación habitual en la **raíz** del repositorio: comprueba qué ficheros existen, **crea los ausentes** con plantillas y, sobre los que ya hay, devuelve **sugerencias** de mejora. No sustituye `setup-compliance` (`docs/`), `setup-constitution` (`docs/CONSTITUTION.md` y `AGENTS.md`) ni `setup-docs-rag`.
 - **Comando de Terminal**: `node "<carpeta de esta skill>/scripts/docs-review.mjs" ORDEN [OPCIONES]`, desde la raíz del repositorio.
 
-La carpeta de esta skill es la que contiene este `SKILL.md`: en opencode, Cursor y Codex, `.agents/skills/docs-review`; en Claude Code, `${CLAUDE_SKILL_DIR}`. La lanzas con `/docs-review` (en Codex, `$docs-review`). Requiere Node 24 o superior. `apm install` no la ejecuta: la lanza la persona.
+La carpeta de esta skill es la que contiene este `SKILL.md`. Rutas por herramienta: `delivery-workflow/references/tool-paths.md`. La lanzas con `/docs-review` (en Codex, `$docs-review`). Requiere Node 24 o superior. `apm install` no la ejecuta: la lanza la persona.
 
 #### Especificación de Argumentos
 

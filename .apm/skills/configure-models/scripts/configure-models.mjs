@@ -5,6 +5,7 @@ import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
+import { detectActiveTool } from "./detect-active-tool.mjs";
 
 const execFile = promisify(execFileCb);
 
@@ -854,7 +855,7 @@ function selectTools(opts, profiles, root) {
 export async function run(argv, { run: runner, profiles = loadProfiles() } = {}) {
   const opts = parseArgs(argv);
   const root = await resolveRoot(opts);
-  if (opts.command === "status") return statusLine({ profiles, root });
+  if (opts.command === "status") return statusLine({ profiles, root, tool: opts.target || undefined });
   if (!["detect", "apply", "reset", "review-models"].includes(opts.command)) throw new ConfigureModelsError(USAGE, 2);
   if (opts.command === "review-models") {
     if (!opts.target) throw new ConfigureModelsError("review-models pide --target opencode|cursor|claude|codex: la herramienta en la que se revisa.", 2);
@@ -1048,9 +1049,20 @@ export function providersWithoutBasis({ profiles, root, tools, transfers, state 
   return [...found].sort();
 }
 
-export function statusLine({ profiles, root }) {
-  const tools = toolsPresent(profiles, root);
-  if (tools.length === 0) return "sin configurar (no hay carpeta de agentes en este proyecto; ejecuta apm install)";
+export function statusLine({ profiles, root, tool: activeOnly, env = process.env, skillDir = env.GIT_WORKFLOW_SKILL_DIR } = {}) {
+  let tools;
+  if (activeOnly) {
+    if (!profiles.tools[activeOnly]) return `no se pudo detectar la herramienta activa (herramienta desconocida: «${activeOnly}»)`;
+    tools = [activeOnly];
+  } else {
+    const detected = detectActiveTool({ root, env, skillDir });
+    if (detected.error) return `no se pudo detectar la herramienta activa (${detected.error})`;
+    tools = [detected.tool];
+  }
+  if (!existsSync(join(root, profiles.tools[tools[0]].agentsDir))) {
+    const who = profiles.tools[tools[0]].name;
+    return `sin configurar (no hay carpeta de agentes de ${who}; ejecuta apm install --target ${tools[0]})`;
+  }
   let dir;
   try {
     dir = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();

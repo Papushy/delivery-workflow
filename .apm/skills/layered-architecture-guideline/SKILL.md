@@ -17,7 +17,7 @@ description: "Arquitectura en capas: invariantes, ubicación, nombres y responsa
 - **Qué leer:** este fichero; `references/`, solo si lo cita una regla que aplica.
 - **Precedencia:** Petición de la persona > `docs/ARCHITECTURE.md` y `docs/STYLE.md` > framework > esta skill. Un INV solo se salta con excepción escrita en `docs/ARCHITECTURE.md`.
 
-Carpeta: opencode, Cursor y Codex `.agents/skills/layered-architecture-guideline`; Claude Code `${CLAUDE_SKILL_DIR}`.
+Carpeta de esta skill: la que contiene este `SKILL.md`. Rutas por herramienta: `delivery-workflow/references/tool-paths.md`.
 
 ## 3. Flujo de Trabajo (Paso a Paso)
 

@@ -17,7 +17,7 @@ description: "Buenas prácticas para Dockerfile, compose y devcontainer: version
 - **Fuera de alcance:** Kubernetes.
 - **Límites de conocimiento:** Cada versión, nombre de paquete y checksum sale de su fuente (la imagen, el índice de paquetes, la release), comprobado en el momento.
 
-La carpeta de esta skill es la que contiene este `SKILL.md`: en opencode, Cursor y Codex, `.agents/skills/docker-best-practices`; en Claude Code, `${CLAUDE_SKILL_DIR}`.
+La carpeta de esta skill es la que contiene este `SKILL.md`. Rutas por herramienta: `delivery-workflow/references/tool-paths.md`.
 
 ## 3. Flujo de Trabajo (Paso a Paso)
 

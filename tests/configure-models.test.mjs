@@ -384,7 +384,7 @@ test("status: sin configurar, configurado y desincronizado", async () => {
 
 test("status no falla sin repo, sin carpeta de agentes ni fichero de elecciones", () => {
   const sinGit = mkdtempSync(join(tmpdir(), "cm-sg-"));
-  assert.match(statusLine({ profiles, root: sinGit }), /^sin configurar/);
+  assert.match(statusLine({ profiles, root: sinGit }), /^no se pudo detectar la herramienta activa/);
   mkdirSync(join(sinGit, ".cursor", "agents"), { recursive: true });
   assert.match(statusLine({ profiles, root: sinGit }), /no es un repositorio git/);
 });
@@ -593,7 +593,12 @@ test("con las tres herramientas, apply y status las cubren a todas", async () =>
   assert.deepEqual(toolsPresent(profiles, root), ["cursor", "claude", "codex"]);
   const results = await exec(root, ["apply"], allRuns);
   assert.deepEqual(results.map((r) => r.tool), ["cursor", "claude", "codex"]);
-  assert.match(statusLine({ profiles, root }), new RegExp(`^configurado \\(cursor ${AGENT_COUNT}/${AGENT_COUNT}, claude ${AGENT_COUNT}/${AGENT_COUNT}, codex ${AGENT_COUNT}/${AGENT_COUNT}[;)]`));
+  for (const tool of ["cursor", "claude", "codex"]) {
+    assert.match(
+      statusLine({ profiles, root, tool }),
+      new RegExp(`^configurado \\(${tool} ${AGENT_COUNT}/${AGENT_COUNT}[;)]`),
+    );
+  }
   const only = await exec(root, ["apply", "--target", "claude"], allRuns);
   assert.equal(only.length, 1);
   await assert.rejects(exec(project(), ["apply", "--target", "codex"], allRuns), /codex/);
